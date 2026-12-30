@@ -4,459 +4,380 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
-<title>FindMyCollege: admissions assistant prototype</title>
+<title>Ask FMC: full-page chat prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --brand: #072fb5;
-    --brand-dark: #05238a;
-    --brand-tint: #eef1fc;
-    --accent: #f28f3b;
-    --accent-ink: #a24e05;
-    --ink: #1f1f23;
-    --ink-2: #55565e;
-    --ink-3: #6b6c75;
-    --line: #e6e6ea;
-    --bg: #f6f6f8;
-    --ok: #1d7a4a;
-    --ok-tint: #eaf6ef;
-    --warn: #b35c00;
-    --warn-tint: #fff4dd;
-    --radius: 14px;
+    --brand: #072fb5; --brand-dark: #05238a; --brand-tint: #eef1fc; --accent: #f28f3b; --accent-ink: #a24e05;
+    --ink: #17181c; --ink-2: #4c4f5a; --ink-3: #6b6f7b; --line: #e7e5e1; --side: #faf6f1; --ok: #1d7a4a; --ok-tint: #e8f5ee; --bad: #b3202a;
+    --col: 560px;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
-  body { margin: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--ink); background: #fff; display: flex; flex-direction: column; overflow: hidden; }
-  button { font: inherit; cursor: pointer; }
-  input, select { font: inherit; }
+  body { margin: 0; font: 14px/1.55 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--ink); display: flex; flex-direction: column; overflow: hidden; background: #fff; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: inherit; }
+  svg { display: block; }
 
-  /* ---------- Demo controls ---------- */
-  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
-    padding: 8px 18px; background: #1f1f23; color: #e9e9ee; font-size: 12.5px; }
-  .demo-bar b { color: #fff; font-weight: 600; letter-spacing: .02em; }
-  .demo-bar label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-  .demo-bar select { background: #2c2c33; color: #fff; border: 1px solid #44444d; border-radius: 6px; padding: 3px 6px; font-size: 12px; }
-  .demo-bar button { background: #2c2c33; color: #fff; border: 1px solid #44444d; border-radius: 6px; padding: 4px 10px; font-size: 12px; }
-  .demo-bar button:hover, .demo-bar a.adm:hover { background: #3a3a43; }
-  .demo-bar a.adm { background: #2c2c33; color: #fff; border: 1px solid #44444d; border-radius: 6px; padding: 4px 10px; font-size: 12px; text-decoration: none; }
-  .demo-bar .spacer { flex: 1; }
-  .toggle { position: relative; width: 30px; height: 17px; background: #55555f; border-radius: 99px; transition: .2s; }
-  .toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: .2s; }
-  input:checked + .toggle { background: #2fa66a; }
-  input:checked + .toggle::after { left: 15px; }
-  .demo-bar input[type=checkbox] { display: none; }
+  /* ---------- Demo controls: not part of the product ---------- */
+  .demo { flex: none; display: flex; align-items: center; gap: 14px; padding: 6px 16px; background: #1f1f23; color: #e9e9ee; font-size: 12.5px; white-space: nowrap; overflow-x: auto; }
+  .demo b { color: #fff; letter-spacing: .02em; }
+  .demo .dim { opacity: .7; }
+  .demo select, .demo button, .demo a { background: #2c2c33; color: #fff; border: 1px solid #44444d; border-radius: 6px; padding: 3px 9px; font-size: 12px; text-decoration: none; }
+  .demo button:hover, .demo a:hover { background: #3a3a43; }
+  .demo .sp { flex: 1; }
+  body.preview .demo, body.preview .crm { display: none !important; }
 
-  /* ---------- The live page, behind the chat: findmycollege.com can't be framed, so these are screenshots of it ---------- */
-  .site { flex: 1; width: 100%; min-height: 0; overflow-y: auto; background: #f7f5f1; }
-  .site img { display: block; width: 100%; height: auto; user-select: none; }
-  @media (max-width: 600px) { .site img:first-child { height: 100%; object-fit: cover; object-position: 50% 50%; } .site[data-pg]:not([data-pg="HOME"]) img:first-child { object-position: 4% 0; } .site img + img { display: none; } }
-  @media (max-width: 1240px) { .demo-bar .tip { display: none; } }
-  @media (max-width: 860px) { .demo-bar { padding: 5px 12px; gap: 10px; flex-wrap: nowrap; white-space: nowrap; } .demo-bar .hint { display: none; } }
+  .app { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px 1fr; }
+  .shade { display: none; }
 
-  /* ---------- Mobile view: the same demo inside a phone ---------- */
-  .views { display: inline-flex; padding: 2px; border: 1px solid #44444d; border-radius: 8px; background: #2c2c33; }
-  .demo-bar .views button { border: 0; background: none; color: #c9c9d1; padding: 3px 12px; border-radius: 6px; }
-  .demo-bar .views button[aria-pressed=true] { background: #fff; color: #1f1f23; font-weight: 600; }
-  .stage { display: none; flex: 1; min-height: 0; align-items: center; justify-content: center; background: #e9e9ee; overflow: hidden; }
-  .phone { flex: none; width: 414px; height: 868px; padding: 12px; border-radius: 56px; background: #16161a; box-shadow: 0 24px 60px rgba(20,20,30,.28), inset 0 0 0 2px #3b3b44; }
-  .phone iframe { display: block; width: 390px; height: 844px; border: 0; border-radius: 44px; background: #fff; }
-  body.mobile .stage { display: flex; }
-  body.mobile > :is(.site, .launcher, .hello, .panel, .scrim) { display: none !important; }
-  body.inner .demo-bar { display: none; }
+  /* ---------- Sidebar ---------- */
+  .side { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .logo { display: flex; align-items: center; gap: 7px; padding: 14px 22px; height: 48px; border-bottom: 1px solid var(--line); font: 700 15px/1 'Plus Jakarta Sans', sans-serif; letter-spacing: -.02em; text-decoration: none; }
+  .logo .m { color: var(--accent); }
+  .nav { padding: 10px 9px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+  .nav a, .nav button, .plist button { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; text-align: left; padding: 8px 9px; border-radius: 8px; font-size: 13px; font-weight: 500; text-decoration: none; }
+  .nav a:hover, .nav button:hover, .plist button:hover, .hist button:hover { background: #f0e9e1; }
+  .nav svg, .plist svg { width: 18px; height: 18px; flex: none; }
+  .scroll { flex: 1; overflow-y: auto; min-height: 0; }
+  .sec { padding: 12px 9px 8px; border-bottom: 1px solid var(--line); }
+  .sec:last-child { border-bottom: 0; }
+  .sec-h { display: flex; align-items: center; gap: 6px; padding: 4px 9px 8px; font-size: 12px; color: var(--ink-3); }
+  .sec-h button { border: 0; background: none; padding: 2px; color: inherit; display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .sec-h .grow { flex: 1; }
+  .sec-h svg { width: 14px; height: 14px; transition: transform .2s; }
+  .sec.closed .sec-h .tw svg { transform: rotate(180deg); }
+  .sec.closed .sec-b { display: none; }
+  .plist button { color: var(--ink-2); font-weight: 400; line-height: 1.35; padding: 7px 9px; }
+  .plist button svg { width: 16px; height: 16px; align-self: flex-start; margin-top: 1px; }
+  .hist button { display: block; width: 100%; border: 0; background: none; text-align: left; padding: 7px 9px; border-radius: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+  .hist button.on { background: #ece6df; box-shadow: inset 3px 0 0 var(--brand); }
+  .hist .empty { padding: 4px 9px; font-size: 12.5px; color: var(--ink-3); }
+  .hsearch { margin: 0 9px 8px; width: calc(100% - 18px); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; font-size: 12.5px; background: #fff; }
+  .slist div { display: flex; gap: 8px; padding: 6px 9px; font-size: 12.5px; color: var(--ink-2); }
+  .slist svg { width: 14px; height: 14px; color: var(--brand); flex: none; margin-top: 3px; }
+  .foot { border-top: 1px solid var(--line); padding: 10px 9px 12px; }
+  .btn { border: 0; background: var(--brand); color: #fff; border-radius: 6px; padding: 9px 14px; font-weight: 600; font-size: 13px; }
+  .btn:hover { background: var(--brand-dark); }
+  .btn.full { width: 100%; }
+  .me-card { display: flex; align-items: center; gap: 10px; padding: 12px 6px 0; }
+  .me-card .av { width: 28px; height: 28px; border-radius: 6px; background: #ece6df; display: grid; place-items: center; font-size: 12px; font-weight: 600; flex: none; }
+  .me-card b { display: block; font-size: 13px; font-weight: 600; }
+  .me-card small { display: block; font-size: 11px; color: var(--ink-3); }
+  .meter { height: 4px; border-radius: 4px; background: #e6e1db; margin-top: 4px; overflow: hidden; width: 100px; }
+  .meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), #7b6cf0); border-radius: 4px; transition: width .3s; }
 
-  /* ---------- Launcher ---------- */
-  .launcher { position: fixed; right: 22px; bottom: 22px; z-index: 50; width: 84px; height: 84px; border: 0; padding: 0; background: none; border-radius: 50%;
-    filter: drop-shadow(0 8px 16px rgba(5,20,80,.32)); transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
-  .launcher:hover { transform: scale(1.08); }
-  .launcher:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; }
-  .launcher .dot { position: absolute; bottom: 5px; left: 7px; width: 16px; height: 16px; border-radius: 50%; background: #2fa66a; border: 3px solid #fff; }
-  /* Text box beside the avatar */
-  .hello { position: fixed; right: 118px; bottom: 30px; z-index: 50; width: 248px; background: #fff; border-radius: 18px 18px 4px 18px; box-shadow: 0 2px 6px rgba(10,20,60,.08), 0 14px 36px rgba(10,20,60,.18); animation: hello .35s cubic-bezier(.2,1.2,.4,1); transform-origin: 100% 80%; }
-  .hello[hidden] { display: none; }
-  .hello .open { display: block; width: 100%; border: 0; background: none; text-align: left; padding: 13px 38px 13px 16px; border-radius: inherit; color: var(--ink); }
-  .hello b { display: block; font-size: 14.5px; font-weight: 600; margin-bottom: 2px; }
-  .hello .open span { display: block; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
-  .hello .x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--ink-3); display: grid; place-items: center; }
-  .hello .x:hover { background: #eef0f6; color: var(--ink); }
-  @keyframes hello { from { opacity: 0; transform: translateX(10px) scale(.94); } }
-  .launcher .face { display: block; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; border: 3px solid var(--brand); background: #fff; position: relative; }
-  .launcher .face img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  /* While the chat is closed, the counsellor keeps changing poses */
-  .launcher .face img.lp { position: absolute; inset: 0; object-position: 50% 0; transform: scale(1.3); transform-origin: 50% 4%; opacity: 0; transition: opacity .45s ease; }
-  .launcher .face img.lp.on { opacity: 1; animation: lp-pop .55s cubic-bezier(.2,1.4,.4,1); }
-  @keyframes lp-pop { 0% { transform: scale(1.15) translateY(6px); } 100% { transform: scale(1.3); } }
-  @media (prefers-reduced-motion: reduce) { .launcher .face img.lp.on { animation: none; } }
-  .launcher::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--brand); animation: ring 2.4s ease-out infinite; }
-  @keyframes ring { 0% { transform: scale(.96); opacity: .5; } 80%, 100% { transform: scale(1.32); opacity: 0; } }
-  @media (max-width: 520px) { .launcher { right: 14px; bottom: 14px; } .hello { right: 108px; bottom: 22px; width: min(228px, calc(100vw - 122px)); } }
-  @media (prefers-reduced-motion: reduce) { .row, .card, .chips, .topics, .panel, .hello, .otp-step.bad .otp-boxes, .field { animation: none; } .launcher { transition: none; } .launcher::before { display: none; } }
-  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+  /* ---------- Main ---------- */
+  .main { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0;
+    background: radial-gradient(1100px 700px at 15% 0%, #fdf1e4 0%, transparent 60%), radial-gradient(900px 700px at 95% 100%, #ece3fb 0%, transparent 60%), linear-gradient(160deg, #fdf5ec, #f5effa); }
+  .top { position: absolute; top: 0; left: 0; right: 0; height: 48px; display: flex; align-items: center; padding: 0 16px; z-index: 3; pointer-events: none; }
+  .top button { pointer-events: auto; border: 0; background: none; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; }
+  .top button:hover { background: rgba(0,0,0,.05); }
+  .top svg { width: 20px; height: 20px; }
+  #menuBtn { display: none; }
+  .stream { flex: 1; overflow-y: auto; min-height: 0; padding: 66px 20px 24px; scroll-behavior: smooth; }
+  .thread { max-width: var(--col); margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 
-  /* ---------- Chat panel ---------- */
-  .panel { position: fixed; right: 22px; bottom: 22px; z-index: 55; width: 392px; height: min(680px, calc(100vh - 90px)); background: var(--bg); border-radius: 20px;
-    box-shadow: 0 24px 60px rgba(20,20,30,.28); display: flex; flex-direction: column; overflow: hidden; animation: pop .25s ease; }
-  /* Set from the admin panel (admin.html) */
-  body.cfg-left .launcher, body.cfg-left .panel { right: auto; left: 22px; }
-  body.cfg-left .hello { right: auto; left: 118px; border-radius: 18px 18px 18px 4px; transform-origin: 0 80%; }
-  body.cfg-noblur .scrim { display: none; }
-  body.preview .demo-bar, body.preview .crm { display: none !important; }
-  @media (max-width: 520px) { body.cfg-left .launcher { left: 14px; } body.cfg-left .hello { left: 108px; } body.cfg-left .panel { left: 0; } }
-  .scrim { position: fixed; inset: 0; z-index: 54; background: rgba(8,14,40,.30); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
-  body:has(#panel:not([hidden])) .scrim { opacity: 1; pointer-events: auto; }
-  @media (prefers-reduced-motion: reduce) { .scrim { transition: none; } }
-  .panel[hidden], .launcher[hidden], .panel.intro #menuBtn { display: none; }
-  .panel.big { width: min(720px, calc(100vw - 44px)); height: calc(100vh - 90px); }
-  @media (max-width: 520px) { .panel { z-index: 70; right: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; } .panel.big { width: 100vw; height: 100dvh; } #sizeBtn { display: none; } }
-  .p-head { background: var(--brand); color: #fff; padding: 14px 14px 12px 16px; display: flex; align-items: center; gap: 11px; }
-  .p-head .av { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.16); display: grid; place-items: center; flex: none; }
-  .p-head .av { background: #e6ebfb; overflow: hidden; }
-  .p-head .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .p-head .t { flex: 1; min-width: 0; }
-  .p-head .t b { display: block; font-size: 15px; font-weight: 600; }
-  .p-head .t span { font-size: 11.5px; opacity: .85; display: flex; align-items: center; gap: 5px; }
-  .p-head .t span i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #6fe3a5; display: inline-block; }
-  .p-head .t span i.off { background: #f0b34a; }
-  .icon-btn { border: 0; background: transparent; color: #fff; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; }
-  .icon-btn:hover { background: rgba(255,255,255,.14); }
-  .icon-btn svg { width: 19px; height: 19px; }
-  .stream { flex: 1; overflow-y: auto; padding: 16px 14px 8px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
-  .stream > * { flex-shrink: 0; }
-  .row { display: flex; gap: 8px; align-items: flex-end; animation: pop .25s ease; }
-  .row.me { justify-content: flex-end; }
-  .row .mini { width: 26px; height: 26px; border-radius: 50%; background: var(--brand-tint); color: var(--brand); display: grid; place-items: center; flex: none; font-size: 10.5px; font-weight: 700; }
-  .row .mini { overflow: hidden; }
-  .row .mini svg { width: 26px; height: 26px; }
-  .bubble { max-width: 82%; background: #fff; border: 1px solid var(--line); border-radius: 16px 16px 16px 4px; padding: 10px 13px; font-size: 13.8px; line-height: 1.55; }
-  .me .bubble { background: var(--brand); color: #fff; border-color: var(--brand); border-radius: 16px 16px 4px 16px; }
-  .bubble p { margin: 0 0 6px; } .bubble p:last-child { margin: 0; }
-  .who-line { font-size: 11px; color: var(--ink-3); margin: 4px 0 -4px 34px; }
-  .sys { align-self: center; font-size: 11.5px; color: var(--ink-3); background: #ececf0; border-radius: 99px; padding: 4px 12px; display: flex; gap: 6px; align-items: center; text-align: center; }
-  .sys svg { width: 13px; height: 13px; }
-  .typing { display: inline-flex; gap: 4px; padding: 4px 2px; }
-  .typing i { width: 6px; height: 6px; border-radius: 50%; background: #b9b9c2; animation: blink 1s infinite; }
-  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
-  @keyframes blink { 0%, 80%, 100% { opacity: .3; } 40% { opacity: 1; } }
+  /* Empty state */
+  .hero { max-width: 560px; margin: 0 auto; padding-top: 6vh; text-align: center; }
+  .hero h1 { margin: 0; font: 700 32px/1.15 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -.01em; }
+  .hero h2 { margin: 8px 0 34px; font: 700 34px/1.15 'Bricolage Grotesque', system-ui, sans-serif; color: var(--brand); letter-spacing: -.01em; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: left; }
+  .top button[hidden] { display: none; }
+  .tile { text-align: left; border: 1px solid #ebe6e0; background: #fff; border-radius: 4px; padding: 13px 13px 14px; transition: border-color .15s, box-shadow .15s; }
+  .tile:hover { border-color: #c9d1f0; box-shadow: 0 4px 14px rgba(7,47,181,.07); }
+  .tile .ic { width: 27px; height: 27px; border-radius: 5px; background: var(--brand-tint); color: var(--brand); display: grid; place-items: center; margin-bottom: 9px; }
+  .tile .ic svg { width: 17px; height: 17px; }
+  .tile b { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+  .tile span { display: block; font-size: 12px; color: var(--ink-2); line-height: 1.45; }
 
-  .card { width: 100%; max-width: calc(100% - 34px); margin-left: 34px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 13.5px; animation: pop .25s ease; }
-  .card-h { display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 13.5px; }
-  .card-h .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--brand-tint); color: var(--brand); display: grid; place-items: center; flex: none; }
-  .card-h .ic svg { width: 17px; height: 17px; }
-  .card-b { padding: 12px 14px; }
-  .card-b p { margin: 0 0 8px; color: var(--ink-2); line-height: 1.55; } .card-b p:last-child { margin-bottom: 0; }
-  .kv { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; }
-  .kv span { color: var(--ink-2); } .kv b { text-align: right; font-weight: 600; }
-  .kv .total { border-top: 1px dashed var(--line); padding-top: 8px; }
-  .note { font-size: 11.5px; color: var(--ink-3); margin-top: 8px; }
-  .bubble ul.ans { margin: 2px 0 6px; padding-left: 18px; } .bubble ul.ans li { margin: 2px 0; }
-  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--ok-tint); color: var(--ok); }
-  .pill svg { width: 13px; height: 13px; }
-  .pill.warn { background: var(--warn-tint); color: var(--warn); }
-  .list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
-  .list li { display: flex; gap: 8px; color: var(--ink-2); line-height: 1.45; }
-  .list li svg { width: 16px; height: 16px; flex: none; color: var(--brand); margin-top: 2px; }
-  .list li b { color: var(--ink); font-weight: 600; }
-  .sem-tabs { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 10px; }
-  .sem-tabs button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 4px 11px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
-  .sem-tabs button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
-  .locked { display: flex; gap: 10px; align-items: center; padding: 12px; background: var(--bg); border-radius: 10px; color: var(--ink-2); font-size: 12.5px; }
-  .locked svg { width: 22px; height: 22px; color: var(--brand); flex: none; }
-  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .role { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; font-size: 12.5px; color: var(--ink-2); }
-  .role b { display: block; color: var(--ink); font-size: 13px; font-weight: 600; }
-  .card-f { padding: 10px 14px 12px; display: flex; gap: 8px; flex-wrap: wrap; }
-  .cta { border: 0; background: var(--brand); color: #fff; border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: 13px; display: inline-flex; gap: 7px; align-items: center; }
-  .cta:hover { background: var(--brand-dark); }
-  .cta svg { width: 16px; height: 16px; }
-  .cta.ghost { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
-  .cta.ghost:hover { background: var(--brand-tint); }
-  a.cta { text-decoration: none; } .cta svg { width: 16px; height: 16px; }
-  .list .n { width: 20px; height: 20px; flex: none; border-radius: 50%; background: var(--brand-tint); color: var(--brand); font-size: 11.5px; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
-  .cta[disabled] { opacity: .45; cursor: not-allowed; }
-  .cta.wa { background: #1f9d55; } .cta.wa:hover { background: #17824a; }
+  /* Turns */
+  .q { align-self: flex-end; max-width: 80%; background: #fff; padding: 8px 12px; font-size: 13.5px; box-shadow: 0 1px 2px rgba(0,0,0,.05); border-radius: 2px; overflow-wrap: anywhere; margin-top: 4px; }
+  .a { display: flex; flex-direction: column; gap: 12px; font-size: 13.5px; color: var(--ink); }
+  .a p { margin: 0; }
+  .a ul.b { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+  .think { display: flex; flex-direction: column; gap: 8px; }
+  .think .h { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+  .think .h svg { width: 24px; height: 24px; color: var(--brand); }
+  .think .h svg circle { animation: tw 1.2s ease-in-out infinite; }
+  .think .h svg circle:nth-child(2n) { animation-delay: .3s; } .think .h svg circle:nth-child(3n) { animation-delay: .6s; }
+  @keyframes tw { 50% { opacity: .25; } }
+  .think .s { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); padding-left: 2px; }
+  .think .s svg { width: 13px; height: 13px; flex: none; }
+  .spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #c8cde0; border-top-color: var(--brand); animation: spin .7s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .done-steps { display: flex; flex-direction: column; gap: 6px; }
+  .done-steps > button { align-self: flex-start; border: 0; background: none; padding: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); }
+  .done-steps > button svg { width: 13px; height: 13px; }
+  .done-steps > button .cv { transition: transform .2s; }
+  .done-steps.open > button .cv { transform: rotate(180deg); }
+  .done-steps ol { display: none; margin: 0; padding-left: 20px; font-size: 12px; color: var(--ink-3); }
+  .done-steps.open ol { display: block; }
+  .a h3 { margin: 4px 0 0; font-size: 14px; font-weight: 600; }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 2px 0 4px 34px; animation: pop .25s ease; }
-  .chip { border: 1.5px solid var(--brand); color: var(--brand); background: #fff; border-radius: 99px; padding: 6px 12px; font-size: 12.8px; font-weight: 500; display: inline-flex; gap: 6px; align-items: center; }
-  .chip:hover { background: var(--brand-tint); }
-  .chip svg { width: 15px; height: 15px; }
-  .chips.used { opacity: .5; pointer-events: none; }
+  /* University cards */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .uc { background: #fff; border: 1px solid #ece8e3; border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; }
+  .uc .art { position: relative; height: 104px; overflow: hidden; }
+  .uc .art svg.bld { position: absolute; right: -6px; bottom: -4px; width: 190px; height: 92px; opacity: .55; }
+  .uc .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, #fff 100%); }
+  .uc .tag { position: absolute; top: 9px; left: 9px; z-index: 1; background: #fff; color: var(--brand); font-size: 9.5px; font-weight: 700; letter-spacing: .05em; padding: 3px 6px; border-radius: 3px; }
+  .uc .heart { position: absolute; top: 8px; right: 8px; z-index: 1; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255,255,255,.9); display: grid; place-items: center; color: var(--ink-2); }
+  .uc .heart svg { width: 15px; height: 15px; }
+  .uc .heart.on { color: #d9304a; }
+  .uc .heart.on svg path { fill: currentColor; }
+  .uc .body { padding: 0 12px 12px; margin-top: -22px; position: relative; z-index: 1; display: flex; flex-direction: column; flex: 1; }
+  .uc .nm { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--ink-2); line-height: 1.3; min-height: 36px; }
+  .uc .lg { width: 36px; height: 36px; flex: none; border-radius: 4px; background: #fff; border: 1px solid #ece8e3; display: grid; place-items: center; font: 700 11px 'Bricolage Grotesque', sans-serif; color: var(--brand); }
+  .uc .deg { margin: 10px 0 8px; font-weight: 700; font-size: 13.5px; color: var(--brand); display: inline-flex; align-items: center; gap: 5px; text-decoration: none; align-self: flex-start; }
+  .uc .deg svg { width: 13px; height: 13px; }
+  .uc .stats { display: grid; grid-template-columns: 1fr 1.4fr; margin-top: auto; }
+  .uc .stats div + div { border-left: 1px solid #e7e5e1; padding-left: 10px; }
+  .uc .stats b { display: block; font-size: 15px; font-weight: 700; }
+  .uc .stats b small { font-size: 11px; font-weight: 500; }
+  .uc .stats span { font-size: 10.5px; color: var(--ink-3); }
+  .uc .fine { font-size: 10px; color: var(--ink-3); margin-top: 6px; min-height: 15px; }
+  .uc .sl { margin-top: 8px; width: 100%; border: 0; border-radius: 3px; background: var(--brand); color: #fff; padding: 7px; font-size: 12px; font-weight: 600; }
+  .uc .sl:hover { background: var(--brand-dark); }
+  .uc .sl.on { background: var(--ok-tint); color: var(--ok); }
+  .uc .lk { display: flex; justify-content: center; gap: 12px; margin-top: 7px; }
+  .uc .lk button { border: 0; background: none; padding: 0; font-size: 11.5px; color: var(--brand); font-weight: 500; }
+  .uc .lk button:hover { text-decoration: underline; }
+  .kpis { display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 10px; }
+  .kpis div { background: #fff; border: 1px solid #ece8e3; border-radius: 3px; padding: 10px 12px; }
+  .kpis b { display: block; font: 700 19px/1.2 'Plus Jakarta Sans', sans-serif; }
+  .kpis span { font-size: 11px; color: var(--ink-3); }
+  details.src summary { cursor: pointer; font-size: 12px; color: var(--ink-2); list-style: none; display: flex; gap: 5px; align-items: center; }
+  details.src summary::before { content: "▸"; font-size: 10px; } details.src[open] summary::before { content: "▾"; }
+  details.src a { display: block; font-size: 12px; color: var(--brand); margin: 6px 0 0 14px; }
+  .also h3 { margin: 6px 0 2px; font-size: 14px; }
+  .also button { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; border-bottom: 1px solid #ebe4dc; background: none; text-align: left; padding: 9px 2px; font-size: 13px; color: var(--ink-2); }
+  .also button:hover { color: var(--brand); }
+  .also svg { width: 14px; height: 14px; flex: none; }
 
-  .composer { background: #fff; border-top: 1px solid var(--line); padding: 10px 10px 8px; }
-  .composer form { display: flex; gap: 8px; align-items: center; }
-  .composer input { flex: 1; border: 1.5px solid var(--line); border-radius: 99px; padding: 10px 14px; font-size: 13.5px; outline: none; }
-  .composer input:focus { border-color: var(--brand); }
-  .send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--brand); color: #fff; display: grid; place-items: center; flex: none; }
-  .send svg { width: 18px; height: 18px; }
-  .foot { text-align: center; font-size: 10.5px; color: var(--ink-3); margin-top: 6px; }
+  /* Choice rows */
+  .opts { display: grid; gap: 7px; }
+  .opts.two { grid-template-columns: 1fr 1fr; }
+  .opt { display: flex; align-items: center; gap: 11px; border: 0; background: #fff; border-radius: 3px; padding: 10px 13px; text-align: left; font-size: 13px; box-shadow: 0 1px 2px rgba(0,0,0,.04); transition: background .12s; }
+  .opt:hover { background: #f6f3ff; }
+  .opt .r { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid #9a9ca5; flex: none; }
+  .opt span { flex: 1; } .opt small { color: var(--ink-3); font-size: 11.5px; white-space: nowrap; }
+  .picked { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-3); }
+  .picked svg { width: 14px; height: 14px; }
+  .skip { align-self: flex-start; border: 0; background: none; padding: 0; font-size: 12px; color: var(--ink-3); }
+  .skip:hover { color: var(--ink); text-decoration: underline; }
+  .osearch { width: 100%; border: 1px solid #e7e2dc; background: #fff; border-radius: 3px; padding: 9px 12px; font-size: 13px; outline: none; }
+  .osearch:focus { border-color: var(--brand); }
+  .ghost-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .gbtn { border: 1px solid #dcd6cf; background: rgba(255,255,255,.6); border-radius: 3px; padding: 7px 12px; font-size: 12.5px; font-weight: 500; }
+  .gbtn:hover { background: #fff; border-color: #c5bdb4; }
+  .gbtn.pri { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .gbtn.pri:hover { background: var(--brand-dark); }
+  .mrow { display: flex; gap: 8px; }
+  .mrow input { width: 140px; border: 1px solid #e7e2dc; border-radius: 3px; padding: 7px 10px; font-size: 12.5px; background: #fff; }
 
-  .menu { position: absolute; top: 58px; right: 12px; background: #fff; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.18); padding: 6px; z-index: 3; min-width: 210px; }
-  .menu button { display: flex; width: 100%; gap: 10px; align-items: center; border: 0; background: none; padding: 9px 10px; border-radius: 8px; font-size: 13px; color: var(--ink); text-align: left; }
-  .menu button:hover { background: var(--bg); }
-  .menu svg { width: 16px; height: 16px; color: var(--ink-2); }
+  /* Panels: cost and compare */
+  .panel { background: #fff; border: 1px solid #ece8e3; border-radius: 4px; padding: 14px; display: flex; flex-direction: column; gap: 11px; font-size: 12.5px; }
+  .panel h4 { margin: 0; font-size: 14px; font-weight: 700; }
+  .panel h5 { margin: 4px 0 0; font-size: 13px; font-weight: 600; }
+  .panel p { margin: 0; color: var(--ink-2); }
+  .seg { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+  .seg button { border: 1px solid #e0dcd6; background: #fff; border-radius: 3px; padding: 5px 10px; font-size: 12px; }
+  .seg button[aria-pressed=true] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+  .leg { display: flex; gap: 8px; }
+  .leg span { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e0dcd6; border-radius: 3px; padding: 4px 9px; font-size: 12px; }
+  .leg i { width: 8px; height: 8px; border-radius: 50%; }
+  .bar-l { display: flex; justify-content: space-between; color: var(--ink-2); font-size: 12px; margin-bottom: 4px; }
+  .bar-l b { color: var(--ink); }
+  .bar { display: flex; gap: 2px; height: 20px; background: #f0eeeb; border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; }
+  .bar i:first-child { border-radius: 3px 0 0 3px; } .bar i:last-child { border-radius: 0 3px 3px 0; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
+  table.t th:first-child, table.t td:first-child { width: 38%; }
+  table.t th { text-align: left; font-weight: 600; padding: 7px 6px; border-bottom: 1px solid #e7e5e1; }
+  table.t td { padding: 7px 6px; border-bottom: 1px solid #efedea; color: var(--ink-2); vertical-align: top; }
+  table.t tr.tot td { font-weight: 700; color: var(--ink); }
+  .save { color: var(--brand); font-weight: 700; font-size: 13.5px; }
+  .info { background: #f0f0fa; border-radius: 3px; padding: 10px 12px; color: var(--ink-2); }
+  .tiny { font-size: 11px; color: var(--ink-3); }
+  .who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .who div { border: 1px solid #e7e5e1; border-radius: 3px; padding: 9px 10px; }
+  .who b { display: block; font-size: 12.5px; margin-bottom: 4px; }
+  .who ul { margin: 0; padding-left: 16px; color: var(--ink-2); font-size: 12px; display: flex; flex-direction: column; gap: 2px; }
 
-  /* ---------- Visual refresh ---------- */
-  .panel { width: 400px; height: min(720px, calc(100vh - 90px)); border-radius: 24px; background: #f4f6fb; box-shadow: 0 2px 8px rgba(10,20,60,.08), 0 28px 70px rgba(10,20,60,.26); }
-  .p-head .av { width: 44px; height: 44px; border: 2px solid #fff; background: #fff; }
-  .p-head { padding: 16px 12px 14px 18px; }
-  .p-head .t b { font-size: 15.5px; }
-  .p-head .t span { opacity: 1; color: #dde5ff; white-space: nowrap; }
-  .progress { display: none; gap: 5px; padding: 0 18px 12px; background: var(--brand); }
-  .panel.intro .progress { display: flex; }
-  .progress i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.26); transition: background .3s; }
-  .progress i.on { background: #fff; }
-  .stream { padding: 0 16px 18px; gap: 10px; scrollbar-width: thin; scrollbar-color: #cdd3e3 transparent; }
-  .welcome { margin: 0 -16px 8px; padding: 10px 18px 0 20px; background: linear-gradient(180deg, var(--brand), var(--brand-dark)); color: #fff; border-radius: 0 0 24px 24px; display: flex; align-items: flex-end; gap: 6px; overflow: hidden; min-height: 148px; }
-  .welcome > div { flex: 1; align-self: center; padding-bottom: 12px; }
-  .welcome h2 { margin: 0 0 6px; font: 700 25px/1.15 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: -.01em; }
-  .welcome h2 em, .welcome h2 .hl { color: var(--accent); font-style: normal; }
-  .welcome p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #e2e8ff; }
-  .welcome > span { flex: none; width: 138px; height: 142px; border-radius: 69px 69px 0 0; overflow: hidden; background: #fff; }
-  .welcome img { display: block; width: 100%; height: 100%; object-fit: cover; }
-
-  /* ---------- Mascot reacts to each step: a move, a prop badge and a new headline ---------- */
-  .welcome { position: relative; }
-  .welcome.stick { position: sticky; top: 0; z-index: 2; }
-  .welcome > div h2, .welcome > div p { transition: opacity .2s; }
-  .welcome.swap > div { animation: swap .45s ease; }
-  @keyframes swap { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
-  .welcome.compact { min-height: 0; padding-top: 6px; }
-  .welcome.stick.compact { border-radius: 0; box-shadow: 0 8px 16px -10px rgba(10,20,60,.45); }
-  .welcome.compact h2 { font-size: 18px; margin-bottom: 3px; }
-  .welcome.compact p { font-size: 12.5px; }
-  .welcome.compact > span { width: 100px; height: 104px; }
-  /* Each step shows its own drawn pose (avatar/poses/*.jpg); a new pose pops in */
-  .welcome > span img { object-position: 50% 0; }
-  .welcome img.in { animation: pose-in .5s cubic-bezier(.2,1.4,.4,1); }
-  .welcome[data-pose="oops"] img.in { animation: pose-in .4s cubic-bezier(.2,1.4,.4,1), p-oops .5s .35s ease-in-out; }
-  .p-head .av img.posed { object-position: 50% 0; transform: scale(1.55); transform-origin: 50% 8%; }
-  .p-head .av img.in { animation: pose-in-sm .4s ease-out; }
-  @keyframes pose-in { 0% { opacity: 0; transform: translateY(16px) scale(.9); } 100% { opacity: 1; transform: none; } }
-  @keyframes pose-in-sm { 0% { opacity: 0; } 100% { opacity: 1; } }
-  @keyframes p-oops { 20%, 60% { transform: translateX(-5px) rotate(-2deg); } 40%, 80% { transform: translateX(5px) rotate(2deg); } }
-  .welcome .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  .welcome .confetti i { position: absolute; top: -10px; left: var(--x); width: 7px; height: 11px; border-radius: 2px; background: var(--c); animation: fall 1.6s var(--d) ease-in forwards; }
-  @keyframes fall { to { transform: translateY(180px) rotate(var(--r)); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .welcome > span img, .p-head .av img, .welcome.swap > div { animation: none !important; } .welcome .confetti { display: none; } }
-  .by { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-3); margin: 10px 0 -3px; }
-  .by .mini { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; background: #fff; display: grid; place-items: center; font-size: 9px; font-weight: 700; }
-  .by .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .by b { color: var(--ink); font-weight: 600; }
-  .bubble { max-width: 88%; border: 0; border-radius: 6px 18px 18px 18px; padding: 11px 15px; font-size: 14px; box-shadow: 0 1px 2px rgba(10,20,60,.06); }
-  .me .bubble { border-radius: 18px 18px 6px 18px; box-shadow: none; max-width: 80%; overflow-wrap: anywhere; }
-  .card { max-width: 100%; margin-left: 0; border: 0; border-radius: 18px; box-shadow: 0 1px 3px rgba(10,20,60,.08); }
-  .card-h { border-bottom: 0; padding: 14px 16px 2px; font-size: 14.5px; }
-  .card-b { padding: 12px 16px; } .card-f { padding: 4px 16px 16px; }
-  .cta { border-radius: 12px; padding: 11px 16px; }
-  .chips { margin: 2px 0 0; gap: 8px; }
-  .chip { border: 1px solid #d9deee; color: var(--ink); font-size: 13px; padding: 9px 14px; min-height: 40px; transition: .15s; }
-  .chip svg { color: var(--brand); width: 16px; height: 16px; }
-  .chip:hover { border-color: var(--brand); background: #fff; color: var(--brand); }
-  .chips.used { display: none; }
-  .chips.topics { flex-direction: column; flex-wrap: nowrap; gap: 0; background: #fff; border-radius: 18px; box-shadow: 0 1px 3px rgba(10,20,60,.08); overflow: hidden; }
-  .chips.topics.used { display: none; }
-  .topics .chip { border: 0; border-radius: 0; width: 100%; padding: 11px 14px; gap: 12px; font-size: 14px; text-align: left; position: relative; }
-  .topics .chip + .chip::before { content: ""; position: absolute; top: 0; left: 58px; right: 14px; height: 1px; background: #eceff7; }
-  .topics .chip:hover { background: var(--brand-tint); }
-  .topics .chip span { flex: 1; }
-  .topics .chip svg:first-child { width: 32px; height: 32px; padding: 7px; border-radius: 10px; background: var(--brand-tint); }
-  .topics .chip small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-2); margin-top: 1px; }
-  .programs .chip { padding: 7px 14px; }
-  .topics.plain .chip svg:first-of-type { width: 16px; height: 16px; padding: 0; background: none; border-radius: 0; color: #8b93ab; }
-  .topics.plain .chip + .chip::before { left: 14px; }
-  .topics .chip svg:last-child { width: 16px; height: 16px; color: #8b93ab; }
-  .composer { padding: 12px 14px 10px; background: #fff; border-top: 1px solid #e8ebf3; }
-  .composer form { gap: 0; height: 50px; background: #f1f3f9; border: 1px solid transparent; border-radius: 25px; padding: 0 5px 0 18px; transition: background .15s, border-color .15s, box-shadow .15s; }
-  .composer form:hover { background: #eceff7; }
-  .composer form:focus-within { background: #fff; border-color: #7d8bc0; box-shadow: 0 2px 10px rgba(10,20,60,.07); }
-  .composer input { border: 0; border-radius: 0; background: none; padding: 0; height: 100%; font-size: 15px; color: var(--ink); caret-color: var(--brand); min-width: 0; }
-  .composer input::placeholder { color: var(--ink-3); opacity: 1; }
-  .composer .cc { display: none; font-size: 15px; font-weight: 500; color: var(--ink); padding-right: 10px; margin-right: 10px; border-right: 1px solid #d6dae6; }
-  .composer form.phone-step .cc { display: block; }
-  .send { width: 38px; height: 38px; margin-left: 8px; border-radius: 50%; transition: background .15s, transform .15s; }
-  .send span { display: grid; } .send svg { display: block; width: 19px; height: 19px; }
-  .send:hover { background: var(--brand-dark); }
-  .send:active { transform: scale(.93); }
-  .composer input:placeholder-shown + .send { background: #d3d8e6; color: #fff; cursor: default; }
-  .foot { font-size: 11px; margin-top: 8px; }
-  /* OTP step: four boxes drawn over one real input, so paste and SMS autofill work */
-  .otp-boxes { display: none; }
-  /* While details are being collected the message bar is locked and the field sits in the chat */
-  .lockbar { display: none; height: 50px; border-radius: 25px; background: #f1f3f9; color: var(--ink-2); font-size: 14px; align-items: center; justify-content: center; gap: 8px; cursor: not-allowed; }
-  .lockbar svg { width: 17px; height: 17px; flex: none; }
-  .panel.intro .lockbar { display: flex; }
-  /* Keyboard open on a phone: keep the room for the question */
-  .panel.kbd .foot, .panel.kbd .lockbar, .panel.kbd .welcome { display: none; }
-  .panel.kbd.intro #bar { padding: 0; border: 0; }
-  .panel.intro > .composer form { display: none; }
-  /* Out of sight but still focused, so the keyboard doesn't close and reopen between questions */
-  .panel.kbd.intro > .composer form { display: flex; position: absolute; bottom: 0; opacity: 0; pointer-events: none; }
-  .stream .field { background: #fff; border: 0; border-radius: 18px; padding: 14px; box-shadow: 0 1px 3px rgba(10,20,60,.08); animation: pop .25s ease; }
-  .field label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
-  .field form { border-color: #c3c9dc; background: #fff; }
-  .field .err { color: #b3202a; font-size: 12.5px; margin: 8px 0 0; }
-  .field .err:empty { display: none; }
-  .field.invalid form:not(.otp-step) { border-color: #c0262d; }
-  .composer form.otp-step { position: relative; height: 58px; padding: 0; justify-content: center; background: none; border-color: transparent; box-shadow: none; cursor: text; }
-  .otp-step .otp-boxes { display: flex; gap: 12px; }
-  .otp-step .send { display: none; }
-  .composer form.otp-step input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; }
-  .otp-boxes i { width: 54px; height: 56px; border-radius: 14px; border: 1.5px solid #9aa2b8; background: #fff; display: grid; place-items: center; font: 600 22px 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--ink); transition: border-color .15s, box-shadow .15s; }
-  .otp-boxes i.full { border-color: var(--ink); }
-  .otp-step:focus-within .otp-boxes i.on { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent); }
-  .otp-step:focus-within .otp-boxes i.on:empty::after { content: ""; width: 2px; height: 24px; background: var(--brand); animation: caret 1.1s steps(1) infinite; }
-  .otp-step.bad .otp-boxes { animation: shake .35s; }
-  .otp-step.bad .otp-boxes i { border-color: #c0262d; }
-  @keyframes caret { 50% { opacity: 0; } }
+  /* Sign-up in the chat: one field at a time */
+  .su { background: #fff; border: 1px solid #ece8e3; border-radius: 4px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .su .perks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: linear-gradient(90deg, #fff4e8, #fdf8f2); border-radius: 3px; padding: 9px 10px; }
+  .su .perks span { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; line-height: 1.3; }
+  .su .perks svg { width: 18px; height: 18px; flex: none; color: var(--accent-ink); }
+  .fld label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 7px; }
+  .fld .box { display: flex; align-items: center; border: 1.5px solid #cfcbd6; border-radius: 4px; background: #fff; height: 44px; padding: 0 4px 0 12px; }
+  .fld .box:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(7,47,181,.1); }
+  .fld.bad .box { border-color: var(--bad); }
+  .fld .cc { font-weight: 600; padding-right: 9px; margin-right: 9px; border-right: 1px solid #ddd; }
+  .fld input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 14px; height: 100%; }
+  .fld .go { width: 34px; height: 34px; border: 0; border-radius: 3px; background: var(--brand); color: #fff; display: grid; place-items: center; flex: none; }
+  .fld .go svg { width: 16px; height: 16px; }
+  .fld .err { color: var(--bad); font-size: 12px; margin: 7px 0 0; }
+  .fld .err:empty { display: none; }
+  .fld .note { font-size: 11px; color: var(--ink-3); margin: 8px 0 0; }
+  .otp { position: relative; display: flex; gap: 10px; }
+  .otp i { width: 48px; height: 50px; border: 1.5px solid #b9b6c2; border-radius: 4px; background: #fff; display: grid; place-items: center; font: 600 20px 'Plus Jakarta Sans', sans-serif; font-style: normal; }
+  .otp i.on { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(7,47,181,.12); }
+  .otp input { position: absolute; inset: 0; opacity: 0; font-size: 16px; }
+  .otp.shake { animation: shake .35s; } .fld.bad .otp i { border-color: var(--bad); }
   @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
-  button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-  .p-head button:focus-visible { outline-color: #fff; }
-  .nb { white-space: nowrap; }
-  .p-head .t { min-width: 0; }
-  .p-head .t b { white-space: nowrap; }
-  @media (max-width: 350px) { .p-head .t b { font-size: 14px; letter-spacing: -.01em; } .p-head { gap: 8px; } }
-  @media (max-width: 520px) { .panel { width: 100vw; height: 100dvh; border-radius: 0; } .composer input { font-size: 16px; } }
-  @media (max-height: 640px) { .welcome { min-height: 0; } .welcome > span { width: 100px; height: 104px; } }
-  .panel.big { width: min(720px, calc(100vw - 44px)); height: calc(100vh - 90px); }
-  @media (max-width: 520px) { .panel.big { width: 100vw; height: 100dvh; } }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .quick button { border: 1px solid #ddd8d1; background: #fff; border-radius: 99px; padding: 4px 11px; font-size: 12px; }
+  .quick button:hover { border-color: var(--brand); color: var(--brand); }
+  .prog { display: flex; gap: 4px; }
+  .prog i { flex: 1; height: 3px; border-radius: 3px; background: #e6e1db; }
+  .prog i.on { background: var(--brand); }
+  .lockmsg { display: none; align-items: center; justify-content: center; gap: 8px; color: var(--ink-3); font-size: 13px; height: 100%; }
+  .lockmsg svg { width: 15px; height: 15px; }
 
-  /* ---------- FindMyCollege cards: university rows, approvals, discount ---------- */
-  .unis { display: flex; flex-direction: column; }
-  .uni { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid #eceff7; }
-  .uni:first-child { border-top: 0; padding-top: 2px; }
-  .uni .rk { font: 700 14px 'Bricolage Grotesque', system-ui, sans-serif; color: var(--accent-ink); padding-top: 1px; }
-  .uni .nm b { display: block; font-weight: 600; font-size: 13.5px; color: var(--ink); line-height: 1.35; }
-  .uni small { display: block; font-size: 11.5px; color: var(--ink-3); }
-  .uni .fee { text-align: right; font-weight: 700; font-size: 13.5px; white-space: nowrap; }
-  .uni .fee small { font-weight: 400; }
-  .ap { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-  .ap i { font-style: normal; font-size: 10.5px; font-weight: 600; color: #1d6b43; background: #e8f5ee; border-radius: 6px; padding: 1px 6px; }
-  .why { display: inline-block; margin-top: 4px; font-size: 10.5px; font-weight: 700; color: var(--accent-ink); background: #fff1e4; border-radius: 6px; padding: 1px 7px; }
-  .kv .sub { font-size: 11.5px; color: var(--ink-3); margin-top: -6px; }
-  .kv .deal-t { color: var(--accent-ink); }
-  .card-h.deal .ic { background: #fff1e4; color: var(--accent-ink); }
-  .big-num { margin: 0 0 10px !important; font: 700 24px/1.1 'Bricolage Grotesque', system-ui, sans-serif; color: var(--accent-ink) !important; }
-  .chips.quick { margin-top: -2px; }
-  .chips.quick .chip { min-height: 34px; padding: 6px 12px; font-size: 12.5px; }
-  .chips.starters .chip svg { color: var(--accent); }
-  .by .mini img, .row .mini img { object-position: 50% 0; transform: scale(1.55); transform-origin: 50% 8%; }
-  .launcher .face > img:not(.lp) { object-position: 50% 0; transform: scale(1.3); transform-origin: 50% 4%; }
+  /* Composer */
+  .composer { flex: none; padding: 0 22px 18px; }
+  .composer form { display: flex; align-items: center; height: 42px; background: #fff; border: 1px solid #eee9e3; border-radius: 2px; padding: 0 4px 0 12px; box-shadow: 0 2px 8px rgba(40,30,20,.04); }
+  .composer form:focus-within { border-color: #c4cbe6; }
+  .composer input { flex: 1; border: 0; outline: none; background: none; font-size: 13.5px; min-width: 0; }
+  .composer .send { width: 30px; height: 30px; border: 0; border-radius: 3px; background: var(--brand); color: #fff; display: grid; place-items: center; transition: background .15s; }
+  .composer .send svg { width: 16px; height: 16px; }
+  .composer input:placeholder-shown + .send { background: #a9b3e8; }
+  body.locked .composer form input, body.locked .composer form .send { display: none; }
+  body.locked .lockmsg { display: flex; }
+  body.locked .composer form { background: #f6f3ef; }
 
-  /* CRM drawer */
-  .crm { position: fixed; left: 18px; bottom: 18px; z-index: 58; width: 340px; max-height: 70vh; background: #16161a; color: #d9f2e4; border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.35);
-    display: flex; flex-direction: column; overflow: hidden; font-size: 12px; }
+  /* CRM drawer (demo) */
+  .crm { position: fixed; right: 16px; bottom: 76px; z-index: 40; width: 340px; max-height: 60vh; background: #16161a; color: #d9f2e4; border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.35); display: flex; flex-direction: column; overflow: hidden; font-size: 12px; }
   .crm[hidden] { display: none; }
-  .crm header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #232329; color: #fff; font-weight: 600; font-size: 12.5px; }
+  .crm header { display: flex; justify-content: space-between; padding: 9px 13px; background: #232329; color: #fff; font-weight: 600; }
   .crm header button { border: 0; background: none; color: #aaa; }
-  .crm .ev { padding: 10px 14px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace; line-height: 1.5; }
-  .crm .ev div { padding: 6px 0; border-bottom: 1px solid #2a2a30; white-space: pre-wrap; word-break: break-word; }
+  .crm .ev { padding: 8px 13px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace; line-height: 1.5; }
+  .crm .ev div { padding: 5px 0; border-bottom: 1px solid #2a2a30; white-space: pre-wrap; word-break: break-word; }
   .crm .ev em { color: #f6c27a; font-style: normal; }
-  @media (max-width: 860px) { .crm { left: 8px; right: 8px; width: auto; bottom: 8px; max-height: 40vh; } }
+  .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #1f1f23; color: #fff; padding: 9px 14px; border-radius: 6px; font-size: 12.5px; z-index: 50; }
+  .toast[hidden] { display: none; }
+  .pop { animation: pop .25s ease both; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .fld input:focus-visible, .composer input:focus-visible, .otp input:focus-visible { outline: none; }
+  @media (prefers-reduced-motion: reduce) { .pop, .otp.shake, .spin, .think .h svg circle { animation: none !important; } .stream { scroll-behavior: auto; } }
+
+  /* ---------- Phones: the sidebar slides in ---------- */
+  @media (max-width: 820px) {
+    .app { grid-template-columns: 1fr; }
+    .side { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: 270px; transform: translateX(-102%); transition: transform .25s ease; box-shadow: 0 0 40px rgba(0,0,0,.2); }
+    body.side-open .side { transform: none; }
+    .shade { position: fixed; inset: 0; z-index: 29; background: rgba(10,12,30,.35); display: none; }
+    body.side-open .shade { display: block; }
+    #menuBtn { display: grid; }
+    .top { background: rgba(252,245,238,.94); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-bottom: 1px solid #efe6dc; gap: 4px; }
+    .top::after { content: 'Ask FMC'; font: 700 15px 'Bricolage Grotesque', sans-serif; margin-left: 4px; }
+    .stream { padding: 56px 14px 18px; }
+    .composer { padding: 0 12px 12px; }
+    .composer input { font-size: 16px; }
+    .hero { padding-top: 3vh; } .hero h1 { font-size: 26px; } .hero h2 { font-size: 27px; margin-bottom: 22px; }
+    .tiles { grid-template-columns: 1fr; }
+    .tile { display: grid; grid-template-columns: 27px 1fr; column-gap: 11px; } .tile .ic { grid-row: span 2; margin: 0; }
+    .cards { grid-template-columns: 1fr; }
+    .opts.two { grid-template-columns: 1fr; }
+    .kpis b { font-size: 16px; }
+    .su .perks { grid-template-columns: 1fr; }
+    .fld input { font-size: 16px; }
+  }
 </style>
 </head>
 <body>
 
-<!-- Demo controls: not part of the product -->
-<div class="demo-bar" role="region" aria-label="Prototype controls">
-  <b>PROTOTYPE</b><span class="hint" style="opacity:.7">Not the official site</span>
-  <span class="views hint" role="group" aria-label="View"><button id="vDesk" aria-pressed="true">Desktop</button><button id="vMob" aria-pressed="false">Mobile</button></span>
-  <label><span class="hint">Page</span>
-    <select id="pageSel">
-      <option value="HOME">Home</option>
-      <option value="MBA">Online MBA universities</option>
-      <option value="BBA">Online BBA universities</option>
-      <option value="MCA">Online MCA universities</option>
-      <option value="BCA">Online BCA universities</option>
-    </select>
-  </label>
-  <label class="hint">Flow
-    <select id="flowSel" aria-label="Chat flow"><option value="">As set in admin</option><option value="details">1 · Details first</option><option value="questions">2 · Questions first</option></select>
-  </label>
-  <label class="hint"><input type="checkbox" id="knownT"><span class="toggle"></span>Returning visitor</label>
-  <span class="spacer"></span>
-  <span class="hint tip" style="opacity:.7">Test OTP: any 4 digits · 1111 = wrong code</span>
-  <span class="hint tip" style="opacity:.7" id="engine"></span>
-  <button id="crmBtn" class="hint">CRM events</button>
-  <a class="adm" href="admin.html" target="_blank" rel="noopener">Admin</a>
+<div class="demo" role="region" aria-label="Prototype controls">
+  <b>PROTOTYPE</b><span class="dim">Not the official site</span>
+  <label>Flow <select id="flowSel" aria-label="Chat flow"><option value="">As set in admin</option><option value="questions">Free questions first</option><option value="details">Sign up first</option></select></label>
+  <span class="dim">Test OTP: any 4 digits · 1111 = wrong code</span>
+  <span class="sp"></span>
+  <a href="widget.html">Widget version</a>
+  <button id="crmBtn">CRM events</button>
+  <a href="admin.html" target="_blank" rel="noopener">Admin</a>
   <button id="resetBtn">Reset</button>
 </div>
 
-<!-- findmycollege.com sends X-Frame-Options: DENY, so the page behind the chat is a set of screenshots of the live site. -->
-<div class="site" id="site" role="img" aria-label="Screenshot of the findmycollege.com page"></div>
+<div class="app">
+  <aside class="side" id="side" aria-label="Chats">
+    <a class="logo" href="https://findmycollege.com" target="_blank" rel="noopener" aria-label="FindMyCollege home"><span data-i="mark"></span>find <span class="m">my</span> college</a>
+    <div class="nav">
+      <a href="widget.html"><span data-i="home"></span>Back to home</a>
+      <button id="newChat"><span data-i="plus"></span>New chat</button>
+    </div>
+    <div class="scroll">
+      <div class="sec" id="secPrompts">
+        <div class="sec-h"><button class="tw" aria-expanded="true">Guided prompts to start <span data-i="up"></span></button></div>
+        <div class="sec-b plist" id="prompts"></div>
+      </div>
+      <div class="sec" id="secShort" hidden>
+        <div class="sec-h"><button class="tw" aria-expanded="true">Your shortlist <span data-i="up"></span></button></div>
+        <div class="sec-b slist" id="shortList"></div>
+      </div>
+      <div class="sec" id="secHist">
+        <div class="sec-h"><button class="tw" aria-expanded="true">Your queries <span data-i="up"></span></button><span class="grow"></span><button id="histSearch" aria-label="Search your queries"><span data-i="search"></span></button></div>
+        <div class="sec-b"><input class="hsearch" id="histQ" placeholder="Search your queries" hidden><div class="hist" id="hist"></div></div>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="btn full" id="signIn">Sign in</button>
+      <div class="me-card" id="meCard"></div>
+    </div>
+  </aside>
+  <div class="shade" id="shade"></div>
 
-<div class="stage" id="stage"><div class="phone" id="phone"><iframe id="phoneFrame" title="Mobile view of the demo"></iframe></div></div>
-
-<!-- Assistant -->
-<button class="launcher" id="launcher" aria-label="Open admissions chat"><span class="face" data-icon="avatarLauncher"></span><span class="dot"></span></button>
-<div class="hello" id="hello" hidden>
-  <button class="open" id="helloOpen"><b id="helloTitle"></b><span id="helloText"></span></button>
-  <button class="x" id="helloX" aria-label="Dismiss message"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <main class="main">
+    <div class="top"><button id="menuBtn" aria-label="Open menu"><span data-i="menu"></span></button><button id="backBtn" aria-label="Back to a new chat" hidden><span data-i="back"></span></button></div>
+    <div class="stream" id="stream" aria-live="polite"></div>
+    <div class="composer">
+      <form id="composer" novalidate>
+        <input id="msg" placeholder="Ask FMC AI" autocomplete="off" aria-label="Ask a question">
+        <button class="send" aria-label="Send"><span data-i="arrow"></span></button>
+        <div class="lockmsg"><span data-i="lock"></span>Answer above to continue</div>
+      </form>
+    </div>
+  </main>
 </div>
-
-<div class="scrim" id="scrim" aria-hidden="true"></div>
-<section class="panel" id="panel" hidden aria-label="Admissions chat">
-  <div class="p-head">
-    <div class="av" data-icon="avatarFace"></div>
-    <div class="t"><b>Admissions assistant</b><span id="status"></span></div>
-    <button class="icon-btn" id="menuBtn" aria-label="Menu"><span data-icon="dots"></span></button>
-    <button class="icon-btn" id="soundBtn" aria-label="Mute sounds" aria-pressed="false"><span data-icon="sound"></span></button>
-    <button class="icon-btn" id="sizeBtn" aria-label="Expand" aria-pressed="false"><span data-icon="expand"></span></button>
-    <button class="icon-btn" id="closeBtn" aria-label="Minimise"><span data-icon="down"></span></button>
-  </div>
-  <div class="menu" id="menu" hidden>
-    <button data-act="restart"><span data-icon="refresh"></span>Start over</button>
-    <button data-act="program"><span data-icon="book"></span>Change degree</button>
-    <button data-act="counsellor"><span data-icon="phone"></span>Book a 1:1 session</button>
-    <button data-act="whatsapp"><span data-icon="wa"></span>Continue on WhatsApp</button>
-  </div>
-  <div class="progress" id="progress" role="progressbar" aria-label="Getting started" aria-valuemin="1" aria-valuemax="8"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="stream" id="stream" aria-live="polite"></div>
-  <div class="composer" id="bar">
-    <div class="lockbar" id="lockbar"><span data-icon="lock" style="display:grid"></span><span id="lockT">Answer above to start chatting</span></div>
-    <form id="composer" novalidate><span class="cc" aria-hidden="true">+91</span><span class="otp-boxes" id="otpBoxes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><input id="msg" placeholder="Ask a question…" autocomplete="off" aria-label="Message"><datalist id="stateList"></datalist><button class="send" aria-label="Send"><span data-icon="send"></span></button></form>
-    <div class="foot">You’re chatting with our admissions assistant</div>
-  </div>
-</section>
 
 <aside class="crm" id="crm" hidden>
   <header>What the CRM receives<button id="crmX" aria-label="Close">✕</button></header>
-  <div class="ev" id="crmEv"><div style="color:#888">No events yet. Open the chat to start.</div></div>
+  <div class="ev" id="crmEv"><div style="color:#888">No events yet.</div></div>
 </aside>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script>
-/* ---------------- Icons (hand-built line set) ---------------- */
+/* ---------------- Icons: hand-built line set ---------------- */
 const I = {
-  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5Z" fill="currentColor" fill-opacity=".16"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg>',
-  spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7Z" fill="currentColor" fill-opacity=".16"/><path d="M18.5 15.5c.3 1.8 1 2.6 2.5 3-1.5.3-2.2 1.1-2.5 2.5-.3-1.4-1-2.2-2.5-2.5 1.5-.4 2.2-1.2 2.5-3Z"/></svg>',
-  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg>',
-  sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
-  muted: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z"/><path d="m16 10 4 4M20 10l-4 4"/></svg>',
-  expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>',
-  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>',
-  send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5.500M6 11.500l6-6 6 6"/></svg>',
-  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z" fill="currentColor" fill-opacity=".16"/><circle cx="12" cy="10" r="2.3"/></svg>',
-  rupee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" fill-opacity=".16"/><path d="M8.5 7.5h7M8.5 10.5h7M11 7.5c2.5 0 3 3 0 4.5H8.5l5 5"/></svg>',
-  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".16"/><path d="m8 12.3 2.7 2.7L16 9.5"/></svg>',
-  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".16"/><path d="M12 7.5v5.5M12 16.5v.1"/></svg>',
-  code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14"/></svg>',
-  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5Z" fill="currentColor" fill-opacity=".16"/><path d="M12 6v13.5"/></svg>',
-  award: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5" fill="currentColor" fill-opacity=".16"/><path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7"/></svg>',
-  brief: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="currentColor" fill-opacity=".16"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/></svg>',
-  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h8l4 4v14H6Z" fill="currentColor" fill-opacity=".16"/><path d="M14 3v4h4M9 12h6M9 15.5h6"/></svg>',
-  wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20l1.2-4A8 8 0 1 1 8 18.9Z" fill="currentColor" fill-opacity=".16"/><path d="M9 9c0 3 2.5 6 6 6l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.3-2.3l.8-1-1-2Z"/></svg>',
-  refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4.5h-4.5"/></svg>',
-  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 19.5 6v6c0 4.5-3.2 7.8-7.5 9-4.3-1.2-7.5-4.5-7.5-9V6Z" fill="currentColor" fill-opacity=".16"/><path d="m9 12 2 2 4-4" stroke-linecap="round"/></svg>',
-  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".16"/><path d="M12 7.5V12l3 2"/></svg>',
-  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="10.5" rx="2.5" fill="currentColor" fill-opacity=".16"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>',
-  ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
-  phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".16"/></svg>',
-  dot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>',
+  mark: '<svg width="20" height="18" viewBox="0 0 20 18"><path d="M1 3.5 8.5 1l3 7-7.5 2.5Z" fill="#f28f3b"/><path d="M8.5 1 19 4.5 16 12 11.5 8Z" fill="#e2453c"/><path d="M4 10.5 11.5 8 16 12l-8 4.5Z" fill="#072fb5"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4Z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>',
+  ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg>',
+  cap: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4 1.5 9 12 14l8.5-4v6h2V9Z"/><path d="M5.5 12.5V16c0 1.7 2.9 3.5 6.5 3.5s6.5-1.8 6.5-3.5v-3.5L12 15.6Z"/></svg>',
+  cmp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h7M7 5l-4 4 4 4M21 15h-7M17 11l4 4-4 4"/></svg>',
+  calc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg>',
+  spark: '<svg viewBox="0 0 24 24"><circle cx="12" cy="4" r="1.6" fill="currentColor"/><circle cx="18" cy="7" r="1.4" fill="#7b6cf0"/><circle cx="20" cy="13" r="1.6" fill="currentColor"/><circle cx="16.5" cy="18.5" r="1.4" fill="#f28f3b"/><circle cx="10" cy="20" r="1.6" fill="currentColor"/><circle cx="5" cy="16" r="1.4" fill="#7b6cf0"/><circle cx="4" cy="9.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="#f28f3b"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 19.5 6v6c0 4.5-3.2 7.8-7.5 9-4.3-1.2-7.5-4.5-7.5-9V6Z"/><path d="m9 12 2 2 4-4" stroke-linecap="round"/></svg>',
+  call: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>',
+  gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-3-5-3.5-5-1.2C7 8 9 8 12 8Zm0 0c1.5-3 5-3.5 5-1.2C17 8 15 8 12 8Z"/></svg>',
+  // A simple campus outline for the card art
+  bld: '<svg class="bld" viewBox="0 0 190 92" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M6 92V52h38v40M44 92V30l26-14 26 14v62M96 92V46h40v46M136 92V60h46v32"/><path d="M58 92V68h24v24M14 62h8M28 62h8M14 74h8M28 74h8M106 56h8M120 56h8M106 70h8M120 70h8M146 70h8M162 70h8M62 40h6M74 40h6M62 52h6M74 52h6M70 16V6"/><path d="m70 6 10 4-10 4"/></svg>',
 };
-/* Avatar: original animated illustration. Motion lives inside the SVG files and stops when the visitor prefers reduced motion. */
-// The counsellor: drawn poses in avatar/poses (blue FMC jacket). Wave is her resting pose.
-const avatarImg = cls => `<img${cls ? ` class="${cls}"` : ''} src="avatar/poses/wave.jpg" alt="" draggable="false">`;
-I.avatarStill = avatarImg(); I.avatarFace = avatarImg('posed'); I.avatarBody = avatarImg(); I.avatarLauncher = avatarImg();
-function hydrateIcons(root = document) { root.querySelectorAll('[data-icon]').forEach(el => { if (!el.dataset.done) { el.innerHTML = I[el.dataset.icon] || ''; el.dataset.done = 1; } }); }
-hydrateIcons();
+const hydrate = (root = document) => root.querySelectorAll('[data-i]').forEach(e => { if (!e.dataset.done) { e.innerHTML = I[e.dataset.i] || ''; e.dataset.done = 1; } });
+hydrate();
 
 /* ---------------- Degree data (from the live listing pages on findmycollege.com) ---------------- */
 // Top-ranked universities per degree, read from each listing page on findmycollege.com, 30 Dec 2026.
@@ -504,14 +425,6 @@ const GEN = { name: 'online degree', short: 'online degree' };
 // Typed names that point to one university
 const UNI_ALIASES = [[/amity/, 'Amity University'], [/shoolini/, 'Shoolini University'], [/manipal|\bsmu\b|sikkim/, 'Sikkim Manipal University'], [/uttaranchal/, 'Uttaranchal University'], [/d\.? ?y\.? ?patil|dypatil/, 'Dr. D. Y. Patil Vidyapeeth'], [/ignou|indira gandhi/, 'IGNOU'], [/nmims|narsee/, 'NMIMS'], [/chandigarh/, 'Chandigarh University'], [/\blpu\b|lovely/, 'Lovely Professional University'], [/anna univ/, 'Anna University'], [/alliance/, 'Alliance University'], [/bharati/, 'Bharati Vidyapeeth'], [/christ/, 'Christ University'], [/\bamu\b|aligarh/, 'Aligarh Muslim University'], [/\bjnu\b|jawaharlal/, 'Jawaharlal Nehru University'], [/gujarat univ/, 'Gujarat University'], [/andhra univ/, 'Andhra University'], [/\bksou\b|karnataka state open/, 'Karnataka State Open University'], [/bharathiar/, 'Bharathiar University'], [/\bjain\b/, 'Jain University']];
 const findUni = t => { const a = UNI_ALIASES.find(([re]) => re.test(t)); return a ? a[1] : null; };
-// The pages the prototype can sit on. Each is a screenshot of the live page.
-const PAGES = {
-  HOME: { name: 'Home', path: '/', deg: null, shots: ['home-1', 'home-2', 'home-3', 'home-4', 'home-5'] },
-  MBA: { name: 'Online MBA universities', path: DEG.MBA.path, deg: 'MBA', shots: ['mba-1', 'mba-2'] },
-  BBA: { name: 'Online BBA universities', path: DEG.BBA.path, deg: 'BBA', shots: ['bba-1'] },
-  MCA: { name: 'Online MCA universities', path: DEG.MCA.path, deg: 'MCA', shots: ['mca-1'] },
-  BCA: { name: 'Online BCA universities', path: DEG.BCA.path, deg: 'BCA', shots: ['bca-1'] },
-};
 const STATES = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'];
 const STATE_ALIASES = { up: 'Uttar Pradesh', mp: 'Madhya Pradesh', tn: 'Tamil Nadu', ap: 'Andhra Pradesh', wb: 'West Bengal', hp: 'Himachal Pradesh', jk: 'Jammu and Kashmir', 'j&k': 'Jammu and Kashmir', ncr: 'Delhi', 'delhi ncr': 'Delhi', 'new delhi': 'Delhi', bengal: 'West Bengal', orissa: 'Odisha', pondicherry: 'Puducherry', uk: 'Uttarakhand', mh: 'Maharashtra', ka: 'Karnataka', bombay: 'Maharashtra', mumbai: 'Maharashtra', pune: 'Maharashtra', bangalore: 'Karnataka', bengaluru: 'Karnataka', chennai: 'Tamil Nadu', hyderabad: 'Telangana', kolkata: 'West Bengal', noida: 'Uttar Pradesh', gurgaon: 'Haryana', gurugram: 'Haryana', lucknow: 'Uttar Pradesh', jaipur: 'Rajasthan', ahmedabad: 'Gujarat', patna: 'Bihar' };
 const TOP_STATES = ['Maharashtra', 'Delhi', 'Uttar Pradesh', 'Karnataka', 'Tamil Nadu', 'West Bengal'];
@@ -523,673 +436,158 @@ function matchState(v) {
   return t.length >= 3 && starts.length === 1 ? starts[0] : null;
 }
 
-/* ---------------- State ---------------- */
-const $ = s => document.querySelector(s);
-const stream = $('#stream');
-// Options in the website form's order
-const PROGRAM_ORDER = ['MBA', 'MCA', 'MCOM', 'BCA', 'BBA', 'BCOM', 'MA', 'BA'];
-const QUALS = ['Class 12th', 'Diploma', 'Pursuing graduation', 'Graduate', 'Postgraduate'];
-let S;
-/* ---------------- Admin panel settings and demo stats ---------------- */
-// admin.html saves settings in this browser; its live preview sends them by message.
+
+// Per-university extras shown in comparisons. A few are from the live chat (Amity 54 specialisations, Alliance 5); the rest are illustrative.
+const hsh = s => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+const KNOWN = { 'Amity University': { specs: 54, schol: 7, since: 2018 }, 'Alliance University': { specs: 5, schol: 6, since: 2021 }, 'Sikkim Manipal University': { since: 2001 }, 'Uttaranchal University': { since: 2022 }, 'Dr. D. Y. Patil Vidyapeeth': { since: 2018 }, 'IGNOU': { since: 1985 } };
+const meta = name => { const h = hsh(name); return { specs: 4 + h % 30, schol: 2 + h % 6, since: 2012 + h % 11, ...(KNOWN[name] || {}) }; };
+const SPECS = { MBA: ['Finance', 'Marketing', 'Human Resource Management', 'Business Analytics'], MCA: ['Artificial Intelligence & Machine Learning', 'Data Science', 'Cloud Computing', 'Cyber Security'], BCA: ['General', 'Data Science', 'Cloud & Security', 'Full Stack Development'], BBA: ['General', 'Marketing', 'Finance', 'Digital Business'], MCOM: ['Accounting & Finance', 'Banking & Insurance', 'Taxation'], BCOM: ['General', 'Accounting & Taxation', 'Banking & Finance'], MA: ['English', 'Economics', 'Psychology', 'Political Science'], BA: ['General', 'English', 'Economics', 'Psychology'] };
+const ARTS = [['#3a4f8f', '#8aa0d8'], ['#7b4a2a', '#d9a273'], ['#2f6b5a', '#8fcab2'], ['#5b3f86', '#b79be0'], ['#8a3b3b', '#e2a0a0'], ['#2d5f86', '#93c3e6']];
+const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const initials = n => n.replace(/^Dr\. /, '').split(/\s+/).filter(w => /^[A-Z]/.test(w)).slice(0, 3).map(w => w[0]).join('');
+const allUnis = d => d.unis;
+const uniFor = (k, name) => DEG[k].unis.find(u => u.name === name);
+const degLabel = k => ({ MBA: 'MBA/PGDM' }[k] || DEG[k].short);
+const FORM_DEGS = ['MBA', 'MCA', 'MCOM', 'BCA', 'BBA', 'BCOM', 'MA', 'BA'];
+const QUALS = ['12th Pass/Diploma', 'UG Complete', 'PG Complete', 'Pursuing graduation'];
+
+/* ---------------- Settings from the admin panel (admin.html) ---------------- */
 const CFG_KEY = 'fmc-admin-config', EV_KEY = 'fmc-admin-events', PREVIEW = /[?&]preview=1/.test(location.search);
-const CFG_DEFAULT = { brand: '#072fb5', brandDark: '#05238a', name: 'Admissions assistant', helloTitle: 'Which {programme} is right for you?', helloText: 'I’ll compare universities on fees and approvals, and unlock up to ₹50,000 off.',
-  welcomeTitle: 'Hi there!', welcomeText: 'Let’s find the university that fits you.', side: 'right', blur: true, poses: true, callbackMins: 5, portal: 'https://findmycollege.com', flow: 'details', askAfter: 3, sound: true };
-const readCfg = () => { try { return { ...CFG_DEFAULT, ...JSON.parse(localStorage.getItem(CFG_KEY) || '{}') }; } catch { return { ...CFG_DEFAULT }; } };
-let RAW_CFG = readCfg(), CFG = RAW_CFG;
-const HEX = /^#[0-9a-f]{6}$/i;
-// Global settings, then the current page's overrides on top.
-function applyConfig(c) {
-  RAW_CFG = c || {};
-  const page = $('#pageSel') && $('#pageSel').value, pages = RAW_CFG.pages && typeof RAW_CFG.pages === 'object' ? RAW_CFG.pages : {};
-  CFG = { ...CFG_DEFAULT, ...RAW_CFG, ...(pages[page] || {}) }; delete CFG.pages;
-  const root = document.documentElement.style;
-  if (HEX.test(CFG.brand)) { root.setProperty('--brand', CFG.brand); root.setProperty('--brand-tint', `color-mix(in srgb, ${CFG.brand} 8%, #fff)`); }
-  if (HEX.test(CFG.brandDark)) root.setProperty('--brand-dark', CFG.brandDark);
-  document.body.classList.toggle('cfg-left', CFG.side === 'left');
-  document.body.classList.toggle('cfg-noblur', !CFG.blur);
-  if ($('#soundBtn')) $('#soundBtn').hidden = !CFG.sound;
-  document.querySelectorAll('.p-head .t b').forEach(b => { b.textContent = CFG.name; });
-  document.querySelectorAll('.by[data-by="bot"] b').forEach(b => { b.textContent = CFG.name; });
-  if (typeof scheduleHello === 'function' && $('#hello') && !$('#hello').hidden) fillHello();
-  if (typeof idlePoses === 'function') idlePoses();
-}
-// Only what the dashboard counts: event names, programme and question text. No name, phone or email.
-let SID = Math.random().toString(36).slice(2, 10);
-function logEvent(event, data) {
-  if (PREVIEW) return;
-  try {
-    const list = JSON.parse(localStorage.getItem(EV_KEY) || '[]');
-    const f = ['name', 'email', 'state', 'highest_qualification', 'preferred_university'].find(k => k in data);
-    list.push({ t: Date.now(), s: SID, e: event, p: S && S.program, f, q: data.question ? String(data.question).slice(0, 140) : undefined, o: data.open || undefined, i: data.intent });
-    localStorage.setItem(EV_KEY, JSON.stringify(list.slice(-3000)));
-  } catch {}
+const readCfg = () => { try { return JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch { return {}; } };
+let CFG;
+function applyConfig(raw) {
+  raw = raw || {};
+  // The full-page chat gives guests free questions first, like Ask FMC, unless the admin chose otherwise
+  CFG = { brand: '#072fb5', brandDark: '#05238a', callbackMins: 5, ...raw, flow: 'flow' in raw ? raw.flow : 'questions', free: 'askAfter' in raw ? +raw.askAfter : 5 };
+  if ($('#flowSel').value) CFG.flow = $('#flowSel').value;
+  const r = document.documentElement.style, HEX = /^#[0-9a-f]{6}$/i;
+  if (HEX.test(CFG.brand)) { r.setProperty('--brand', CFG.brand); r.setProperty('--brand-tint', `color-mix(in srgb, ${CFG.brand} 8%, #fff)`); }
+  if (HEX.test(CFG.brandDark)) r.setProperty('--brand-dark', CFG.brandDark);
+  if (S) drawMe();
 }
 addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.type === 'fmc-config') applyConfig(e.data.cfg); });
 addEventListener('storage', e => { if (e.key === CFG_KEY) applyConfig(readCfg()); });
-// The admin preview can open a given page
-if (PREVIEW) { const pg = (new URLSearchParams(location.search).get('page') || '').replace(/\W/g, ''); if (pg && PAGES[pg]) $('#pageSel').value = pg; }
 
-function freshState() {
-  return { program: PAGES[$('#pageSel').value].deg, trigger: null, opened: false, lead: null, budget: null,
-    intents: [], unanswered: [], ask: null, draft: {}, asked: 0, gated: false, after: null };
-}
-S = freshState();
-const P = () => DEG[S.program] || GEN;
+/* ---------------- State ---------------- */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const stream = $('#stream');
+let S, SID;
+const fresh = () => ({ lead: null, used: 0, chats: [], cur: null, short: [], su: null, after: null, deg: null, budget: null, shared: false, callback: false });
+const chat = () => S.chats.find(c => c.id === S.cur);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function el(html) { const t = document.createElement('div'); t.innerHTML = html.trim(); const n = t.firstElementChild; hydrate(n); return n; }
+const thread = () => chat().el;
+function put(node) { thread().appendChild(node); hydrate(node); toEnd(); return node; }
+const toEnd = () => requestAnimationFrame(() => { stream.scrollTop = stream.scrollHeight; });
+const first = () => S.lead.name.split(' ')[0];
+const maskPhone = p => '+91 ' + p.slice(0, 2) + '••••' + p.slice(-4);
+function toast(t) { const n = $('#toast'); n.textContent = t; n.hidden = false; clearTimeout(n.t); n.t = setTimeout(() => { n.hidden = true; }, 2200); }
 
-/* ---------------- CRM event log ---------------- */
-// Inside the phone, the controls and the CRM panel belong to the page around it.
-const INNER = (() => { try { return window !== window.parent && !!window.parent.document.getElementById('phoneFrame'); } catch { return false; } })();
-const crmBox = () => (INNER ? window.parent.document : document).querySelector('#crmEv');
+/* ---------------- CRM log and dashboard events ---------------- */
 function crm(event, data = {}) {
-  logEvent(event, data);
-  const box = crmBox();
-  if (box.firstElementChild && box.firstElementChild.style.color) box.innerHTML = '';
-  const payload = { event, program: S.program, page: PAGES[$('#pageSel').value].path, trigger: S.trigger, ...data };
+  if (!PREVIEW) try {
+    const list = JSON.parse(localStorage.getItem(EV_KEY) || '[]');
+    const f = ['name', 'email', 'state', 'highest_qualification', 'degree_of_interest'].find(k => k in data);
+    list.push({ t: Date.now(), s: SID, e: event, p: data.program || S.deg, f: f === 'degree_of_interest' ? undefined : f, q: data.question ? String(data.question).slice(0, 140) : undefined, i: data.intent });
+    if (f === 'degree_of_interest') list.push({ t: Date.now(), s: SID, e: 'program_selected', p: data.degree_of_interest });
+    localStorage.setItem(EV_KEY, JSON.stringify(list.slice(-3000)));
+  } catch {}
+  const box = $('#crmEv'); if (box.firstElementChild && box.firstElementChild.style.color) box.innerHTML = '';
   const d = document.createElement('div');
-  d.innerHTML = '<em>' + new Date().toLocaleTimeString() + '</em> ' + JSON.stringify(payload, null, 1).replace(/</g, '&lt;');
+  d.innerHTML = '<em>' + new Date().toLocaleTimeString() + '</em> ' + esc(JSON.stringify({ event, page: '/ask-fmc', ...data }, null, 1));
   box.prepend(d);
 }
 
-/* ---------------- Rendering helpers ---------------- */
-const wait = ms => new Promise(r => setTimeout(r, ms));
-// The second pass catches cards that are still animating in and the keyboard sliding up.
-let scrollTimer;
-const toEnd = () => { stream.scrollTop = stream.scrollHeight; };
-function scroll() { requestAnimationFrame(toEnd); clearTimeout(scrollTimer); scrollTimer = setTimeout(toEnd, 320); }
-// On phones the keyboard slides over the page instead of shrinking it, which would hide the question being
-// asked. So the chat takes only the space above the keyboard, and stays on the newest question.
-const fullHeight = { w: 0, h: 0 };
-function fitKeyboard() {
-  const vv = window.visualViewport, panel = $('#panel'); if (!vv) return;
-  if (fullHeight.w !== window.innerWidth) { fullHeight.w = window.innerWidth; fullHeight.h = 0; }
-  fullHeight.h = Math.max(fullHeight.h, window.innerHeight);
-  const open = window.innerWidth <= 520 && !panel.hidden && vv.scale < 1.05 && fullHeight.h - vv.height > 140;
-  panel.classList.toggle('kbd', open);
-  panel.style.height = open ? vv.height + 'px' : ''; panel.style.top = open ? vv.offsetTop + 'px' : ''; panel.style.bottom = open ? 'auto' : '';
-  if (!panel.hidden) scroll();
+/* ---------------- Sidebar ---------------- */
+const PROMPTS = ['MBA under ₹1.5 lakh', 'Best BCA after 12th', 'Data science with low fees', 'Is an online degree valid?', 'Degree valid for govt jobs?', 'Help me pick a degree', 'Compare two colleges', 'Cost calculator'];
+$('#prompts').innerHTML = PROMPTS.map(p => `<button>${I.arrow}<span>${esc(p)}</span></button>`).join('');
+$('#prompts').onclick = e => { const b = e.target.closest('button'); if (b) { closeSide(); ask(b.textContent); } };
+$$('.sec-h .tw').forEach(b => b.onclick = () => { const s = b.closest('.sec'); s.classList.toggle('closed'); b.setAttribute('aria-expanded', !s.classList.contains('closed')); });
+$('#histSearch').onclick = () => { const q = $('#histQ'); q.hidden = !q.hidden; if (!q.hidden) q.focus(); else { q.value = ''; drawHist(); } };
+$('#histQ').oninput = drawHist;
+function drawHist() {
+  const q = $('#histQ').value.trim().toLowerCase(), list = S.chats.filter(c => c.title && (!q || c.title.toLowerCase().includes(q)));
+  $('#hist').innerHTML = list.length ? list.slice().reverse().map(c => `<button data-id="${c.id}" class="${c.id === S.cur ? 'on' : ''}" title="${esc(c.title)}">${esc(c.title)}</button>`).join('') : `<div class="empty">${q ? 'No matching queries' : 'Your questions show up here'}</div>`;
 }
-function el(html) { const t = document.createElement('div'); t.innerHTML = html.trim(); const n = t.firstElementChild; hydrateIcons(n); return n; }
-function add(node) { stream.appendChild(node); hydrateIcons(node); scroll(); return node; }
-function freezeChips() { stream.querySelectorAll('.chips:not(.used)').forEach(c => c.classList.add('used')); }
+$('#hist').onclick = e => { const b = e.target.closest('button[data-id]'); if (b) { openChat(b.dataset.id); closeSide(); } };
+function drawMe() {
+  const free = CFG.free, left = Math.max(0, free - S.used);
+  $('#signIn').hidden = !!S.lead;
+  $('#meCard').innerHTML = S.lead
+    ? `<span class="av">${esc(initials(S.lead.name) || 'U')}</span><div><b>${esc(S.lead.name)}</b><small>Unlimited queries · ${maskPhone(S.lead.phone)}</small></div>`
+    : `<span class="av">G</span><div><b>Guest</b><small>${CFG.flow === 'details' ? 'Sign up to start asking' : `${left} of ${free} free queries left`}</small><div class="meter"><i style="width:${CFG.flow === 'details' ? 0 : left / free * 100}%"></i></div></div>`;
+  $('#secShort').hidden = !S.short.length;
+  $('#shortList').innerHTML = S.short.map(x => `<div>${I.heart}<span>${esc(x.name)}<br><span class="tiny">${esc(degLabel(x.k))} · ${x.fee}</span></span></div>`).join('');
+}
+const closeSide = () => document.body.classList.remove('side-open');
+$('#menuBtn').onclick = () => document.body.classList.add('side-open');
+$('#shade').onclick = closeSide;
 
-// Consecutive messages from one sender share a single name line
-function byline(who) {
-  const last = [...stream.children].reverse().find(n => n.dataset.by);
-  if (last && last.dataset.by === who) return;
-  const n = add(el(`<div class="by" data-by="bot"><span class="mini">${I.avatarStill}</span><b>${esc(CFG.name)}</b></div>`));
-  n.dataset.by = who;
+/* ---------------- Chats ---------------- */
+function newChat() {
+  const c = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: '', el: el('<div class="thread"></div>') };
+  S.chats.push(c); S.cur = c.id; S.deg = null; S.budget = null;
+  stream.innerHTML = ''; stream.appendChild(c.el); emptyState();
+  $('#msg').placeholder = 'Ask FMC AI'; $('#backBtn').hidden = true; drawHist();
 }
-/* ---------------- Ping: a soft two-note chime, made in the page (no audio file) ----------------
-   Only when it helps: a reply that arrives while the visitor looked away or after a long wait,
-   and the greeting bubble coming back. Browsers allow sound only after the visitor has used the page. */
-let audioCtx = null, lastPing = 0;
-const muted = () => { try { return localStorage.getItem('fmc-sound-muted') === '1'; } catch { return false; } };
-const quietDevice = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-function unlockAudio() {
-  if (audioCtx || !window.AudioContext && !window.webkitAudioContext) return;
-  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch { audioCtx = null; }
+function openChat(id) {
+  if (S.su) return toast('Finish signing up first.');
+  S.cur = id; stream.innerHTML = ''; stream.appendChild(chat().el); $('#backBtn').hidden = false; $('#msg').placeholder = 'Ask a follow-up'; drawHist(); toEnd();
 }
-['pointerdown', 'keydown', 'touchstart'].forEach(t => addEventListener(t, unlockAudio, { once: true, capture: true }));
-function ping(why) {
-  if (!CFG.sound || muted() || quietDevice() || !audioCtx || Date.now() - lastPing < 4000) return;
-  lastPing = Date.now();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const t0 = audioCtx.currentTime + 0.02, out = audioCtx.createGain();
-  out.gain.value = 0.9; out.connect(audioCtx.destination);
-  [[880, 0], [1318.5, 0.11]].forEach(([f, at]) => {
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(out);
-    g.gain.setValueAtTime(0.0001, t0 + at);
-    g.gain.exponentialRampToValueAtTime(0.07, t0 + at + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.32);
-    o.start(t0 + at); o.stop(t0 + at + 0.35);
-  });
-  crm('ping_played', { why });
+function emptyState() {
+  const h = new Date().getHours(), hi = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const n = put(el(`<div class="hero"><h1>${hi}${S.lead ? ', ' + esc(first()) : ''}!</h1><h2>Find your best fit degree</h2><div class="tiles">
+    <button class="tile" data-q="Help me pick a degree"><span class="ic">${I.cap}</span><b>Find your degree</b><span>Degrees that fit your budget and goal</span></button>
+    <button class="tile" data-q="Compare two colleges"><span class="ic">${I.cmp}</span><b>Compare colleges</b><span>Fees, EMI and approvals side by side</span></button>
+    <button class="tile" data-q="Cost calculator"><span class="ic">${I.calc}</span><b>Cost calculator</b><span>Total fees, monthly cost and what you save</span></button></div></div>`));
+  n.onclick = e => { const b = e.target.closest('[data-q]'); if (b) ask(b.dataset.q); };
+  requestAnimationFrame(() => requestAnimationFrame(() => { stream.scrollTop = 0; }));
 }
-const awayFromChat = () => document.hidden || !document.hasFocus() || $('#panel').hidden;
-function drawSoundBtn() {
-  const b = $('#soundBtn'), m = muted();
-  b.innerHTML = m ? I.muted : I.sound; b.setAttribute('aria-pressed', m); b.setAttribute('aria-label', m ? 'Turn sounds on' : 'Mute sounds'); b.title = m ? 'Sounds off' : 'Sounds on';
-}
-async function bot(html, { delay = 650 } = {}) {
-  byline('bot');
-  const typing = add(el('<div class="row"><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>'));
-  await wait(delay);
-  typing.querySelector('.bubble').innerHTML = html;
-  scroll();
-  if (awayFromChat()) ping('reply_while_away');
-  return typing;
-}
-function me(text) { if (!S.ask) stream.querySelectorAll('.welcome.stick').forEach(w => w.classList.remove('stick')); freezeChips(); const n = add(el('<div class="row me"><div class="bubble"></div></div>')); n.dataset.by = 'me'; n.querySelector('.bubble').textContent = text; }
-const POSES = ['wave', 'phone', 'thumbs', 'mail', 'think', 'point', 'cheer', 'oops'];
-const poseSrc = n => `avatar/poses/${n}.jpg`;
-let posesLoaded;
-function preloadPoses() { if (posesLoaded) return; posesLoaded = true; POSES.forEach(n => { new Image().src = poseSrc(n); }); }
-function welcome(title, text) {
-  preloadPoses();
-  add(el(`<div class="welcome" data-pose="wave"><div><h2>${title}</h2><p>${text}</p></div><span>${CFG.poses ? `<img src="${poseSrc('wave')}" alt="" draggable="false">` : I.avatarBody}</span></div>`));
-}
-// The counsellor reacts to each step with her own drawn pose. The headline is decorative: the chat bubble says the same thing.
-let poseTimer;
-function setPoseImg(img, name) {
-  if (!img) return;
-  img.src = poseSrc(name); img.classList.add('posed'); img.classList.remove('in'); void img.offsetWidth; img.classList.add('in');
-}
-function pose(name, title, text, { stay = true } = {}) {
-  const w = [...stream.querySelectorAll('.welcome')].pop(); if (!w) return;
-  if (!CFG.poses) { if (title) { w.querySelector('h2').innerHTML = title; w.querySelector('p').innerHTML = text; } w.classList.toggle('stick', stay); if (name !== 'wave') w.classList.add('compact'); return; }
-  clearTimeout(poseTimer);
-  w.dataset.pose = name; $('#panel').dataset.pose = name;
-  setPoseImg(w.querySelector('span img'), name); setPoseImg($('.p-head .av img'), name);
-  w.classList.toggle('stick', stay); w.setAttribute('aria-hidden', 'true');
-  if (name !== 'wave') w.classList.add('compact');
-  w.querySelector('.confetti')?.remove();
-  if (title) { w.querySelector('h2').innerHTML = title; w.querySelector('p').innerHTML = text; w.classList.remove('swap'); void w.offsetWidth; w.classList.add('swap'); }
-  if (name === 'cheer') w.insertAdjacentHTML('beforeend', `<em class="confetti">${Array.from({ length: 14 }, (_, k) => `<i style="--x:${5 + k * 6.5}%;--d:${(k % 5) * .09}s;--r:${k % 2 ? 260 : -220}deg;--c:${['#ffd34d', '#fff', '#7fd8be', '#ffb3c1'][k % 4]}"></i>`).join('')}</em>`);
-}
-// A wrong answer: the "oops" pose for a moment, then back to the step's own pose.
-let lastPose;
-function poseStep(name, title, text) { lastPose = name; pose(name, title, text); }
-function poseOops() {
-  if (!lastPose || $('.welcome')?.dataset.pose === 'oops') return;
-  pose('oops'); poseTimer = setTimeout(() => lastPose && pose(lastPose), 1600);
-}
-function sys(html) { add(el(`<div class="sys" data-by="sys">${html}</div>`)); }
-function card(html) { return add(el(`<div class="card">${html}</div>`)); }
-function chips(list) {
-  const wrap = el('<div class="chips"></div>');
-  list.forEach(([label, fn, icon]) => {
-    const b = document.createElement('button'); b.className = 'chip';
-    b.innerHTML = (icon ? I[icon] : '') + '<span></span>'; b.querySelector('span').textContent = label;
-    b.onclick = async () => { me(label); const counts = !wrap.classList.contains('programs') && fn !== changeProgram && fn !== menuChips; await fn(); if (counts) afterAnswer(); };
-    wrap.appendChild(b);
-  });
-  return add(wrap);
-}
-function menuChips(exclude) {
-  const all = [[S.lead ? 'Get my shortlist' : 'Get my free shortlist', applyNow, 'check'], ['Compare universities', topicCompare, 'award'], ['Fees & budget', topicFees, 'rupee'], ['FMC discount: up to ₹50,000', topicDiscount, 'spark'],
-    ['Is an online degree valid?', topicValid, 'shield'], ['Am I eligible?', topicElig, 'check'], ['Careers & salary', topicCareers, 'brief'], ['Change degree', changeProgram, 'refresh'], ['Book a 1:1 session', topicCounsellor, 'phone']];
-  if (!exclude) { const w = chips(all); w.classList.add('topics'); w.querySelectorAll('.chip').forEach(b => b.insertAdjacentHTML('beforeend', I.dot)); return scroll(); }
-  chips(all.filter(c => c[1] !== exclude).slice(0, 3));
-}
-function track(intent) { if (!S.intents.includes(intent)) S.intents.push(intent); crm('intent_viewed', { intent }); }
+$('#newChat').onclick = () => { if (S.su) return toast('Finish signing up first.'); closeSide(); newChat(); };
+$('#backBtn').onclick = () => $('#newChat').click();
 
-/* ---------------- Open / greet ---------------- */
-async function openChat(trigger) {
-  $('#launcher').hidden = true; $('#panel').hidden = false; hideHello();
-  if (S.opened) return;
-  S.opened = true; S.trigger = trigger;
-  crm('chat_opened', { trigger, returning_visitor: !!S.lead });
-  if (!S.lead) return CFG.flow === 'questions' ? startOpen() : startIntro();
-  welcome(`Welcome back, ${esc(first())}!`, 'Good to see you again.');
-  await bot(`<p>You were comparing <b>${esc(P().name)}</b> universities, and your FMC discount is still unlocked. Shall we carry on from there?</p>`);
-  chips([['See my shortlist', applyNow, 'check'], ['Compare universities', topicCompare, 'award']]);
+/* ---------------- Asking ---------------- */
+$('#composer').onsubmit = e => { e.preventDefault(); const v = $('#msg').value.trim(); if (!v || S.su) return; $('#msg').value = ''; ask(v); };
+function userTurn(text) {
+  const c = chat(); c.el.querySelector('.hero')?.remove();
+  if (!c.title) { c.title = text; drawHist(); }
+  $('#backBtn').hidden = false; $('#msg').placeholder = 'Ask a follow-up';
+  put(el(`<div class="q pop"></div>`)).textContent = text;
 }
-const first = () => S.lead.name.split(' ')[0];
+// A question from the box or a prompt. Guests get a few free ones, then sign up in the chat.
+async function ask(text) {
+  if (S.su) return;
+  if (!chat()) newChat();
+  if (!S.opened) { S.opened = true; crm('chat_opened', { trigger: 'ask_fmc_page' }); }
+  userTurn(text);
+  if (!S.lead && (CFG.flow === 'details' || S.used >= CFG.free)) return signup(() => answer(text), CFG.flow === 'details' ? 'first' : 'limit');
+  if (!S.lead) { S.used++; crm('guest_question_count', { asked: S.used, free: CFG.free }); drawMe(); }
+  return answer(text);
+}
+// A choice inside an answer: shows as the visitor's reply, doesn't use a free query.
+function reply(text) { put(el(`<div class="q pop"></div>`)).textContent = text; }
 
-/* ---------------- Progressive intro: the website form's fields, in its order, one at a time ---------------- */
-const ASK = {
-  phone: { n: 1, label: 'Phone number', ph: '10-digit number', mode: 'tel', ac: 'tel-national' },
-  otp: { n: 2, label: '4-digit code', ph: '4-digit code', mode: 'numeric', ac: 'one-time-code' },
-  name: { n: 3, label: 'Full name', ph: 'Your full name', mode: 'text', ac: 'name' },
-  email: { n: 4, label: 'Email ID', ph: 'name@example.com', mode: 'email', ac: 'email' },
-  state: { n: 5, label: 'Your state', ph: 'Start typing your state', mode: 'text', ac: 'address-level1', dl: 'stateList' },
-  qual: { n: 6, list: true },
-  program: { n: 7, list: true },
-  uni: { n: 8, list: true },
-};
-let otpTimer;
-function drawOtp() {
-  const v = S.ask === 'otp' ? $('#msg').value.replace(/\D/g, '').slice(0, 4) : '';
-  $('#otpBoxes').querySelectorAll('i').forEach((b, k) => { b.textContent = v[k] || ''; b.classList.toggle('full', k < v.length); b.classList.toggle('on', k === Math.min(v.length, 3)); });
+// "Thinking": each step ticks off, then folds into "4 steps · 2.1s".
+async function think(steps) {
+  const box = put(el(`<div class="a pop"><div class="think"><div class="h">${I.spark}Thinking</div></div></div>`)), th = box.querySelector('.think'), t0 = Date.now();
+  for (const s of steps) {
+    const row = el(`<div class="s"><span class="spin"></span><span>${esc(s)}…</span></div>`); th.appendChild(row); toEnd();
+    await wait(380 + Math.random() * 380);
+    row.firstElementChild.outerHTML = `<span style="color:var(--ink-3)">${I.check}</span>`;
+  }
+  const secs = ((Date.now() - t0) / 1000).toFixed(1);
+  th.outerHTML = `<div class="done-steps"><button aria-expanded="false">${I.check}${steps.length} step${steps.length > 1 ? 's' : ''} · ${secs}s<span class="cv">${I.down}</span></button><ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`;
+  const d = box.querySelector('.done-steps'); d.firstElementChild.onclick = () => { d.classList.toggle('open'); d.firstElementChild.setAttribute('aria-expanded', d.classList.contains('open')); };
+  return box;
 }
-// Digits only; submits itself once the fourth digit is in.
-$('#msg').addEventListener('input', e => {
-  if (S.ask) { fieldError(''); scroll(); }
-  if (S.ask !== 'otp') return;
-  e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
-  $('#composer').classList.remove('bad'); drawOtp(); clearTimeout(otpTimer);
-  if (e.target.value.length === 4) otpTimer = setTimeout(() => $('#composer').requestSubmit(), 250);
-});
-$('#msg').addEventListener('focus', () => scroll());
-if (window.visualViewport) { fitKeyboard(); ['resize', 'scroll'].forEach(e => window.visualViewport.addEventListener(e, fitKeyboard)); }
-// Where the browser can, move the form without losing focus, so the keyboard stays open between questions.
-function moveForm(parent, before) {
-  const f = $('#composer');
-  if (parent.moveBefore && f.isConnected && parent.isConnected) try { return parent.moveBefore(f, before); } catch {}
-  parent.insertBefore(f, before);
-}
-// The one input form moves between the message bar and a field card in the chat.
-function dockForm() {
-  const f = $('#composer'), c = f.closest('.field');
-  moveForm($('#bar'), $('#bar .foot')); if (c) c.remove();
-}
-function placeField(st, step) {
-  if (S !== st || S.ask !== step || ASK[step].list) return;
-  const c = el(`<div class="composer field"><label for="msg">${ASK[step].label}</label><p class="err" role="alert"></p></div>`);
-  add(c); moveForm(c, c.lastElementChild); scroll();
-  $('#msg').focus({ preventScroll: true });
-}
-function fieldError(t) {
-  const c = $('.field'); if (!c) return;
-  c.querySelector('.err').textContent = t; c.classList.toggle('invalid', !!t); if (t) poseOops();
-  $('#msg').setAttribute('aria-invalid', !!t); if (t) scroll();
-}
-function setAsk(step) {
-  dockForm(); S.ask = step; clearTimeout(otpTimer);
-  const a = ASK[step], i = $('#msg'), f = $('#composer');
-  if (a && a.list) i.blur(); // nothing to type: let the keyboard go
-  $('#panel').classList.toggle('intro', !!step);
-  f.classList.toggle('phone-step', step === 'phone'); f.classList.toggle('otp-step', step === 'otp'); f.classList.remove('bad');
-  i.value = ''; i.disabled = !!(a && a.list); i.removeAttribute('aria-invalid'); drawOtp();
-  i.placeholder = a && a.ph || 'Ask a question…';
-  i.inputMode = a && a.mode || 'text'; i.autocomplete = a && a.ac || 'off';
-  a && a.dl ? i.setAttribute('list', a.dl) : i.removeAttribute('list');
-  a ? i.removeAttribute('aria-label') : i.setAttribute('aria-label', 'Message');
-  $('#progress').querySelectorAll('i').forEach((b, k) => b.classList.toggle('on', a && k < a.n));
-  if (a) $('#progress').setAttribute('aria-valuenow', a.n);
-}
-/* ---------------- Flow 2: questions first, details after a few answers ---------------- */
-const GUEST = () => !S.lead && CFG.flow === 'questions';
-const askAfter = () => Math.max(1, Math.min(10, +CFG.askAfter || 3));
-// The example searches under the search box on the home page
-const STARTERS = ['MBA under ₹1.5 lakh', 'Best BCA after 12th', 'Data science with low fees', 'Degree valid for govt jobs?'];
-async function startOpen() {
-  crm('intro_started', { flow: 'questions_first', ask_details_after: askAfter() });
-  welcome(esc(CFG.welcomeTitle), 'Ask me anything about online degrees.');
-  await bot(`<p>I’m the FindMyCollege assistant. I compare ${S.program ? `<b>${P().count} universities</b> offering ${esc(P().name)}` : 'online degrees from UGC-approved universities'} on fees, approvals and value.</p><p>Ask me anything, or try one of these:</p>`, { delay: 500 });
-  const w = chips(STARTERS.map(t => [t, () => routeText(t), 'spark'])); w.classList.add('starters');
-  menuChips();
-}
-// Counts what the visitor asked; once they've had a few answers, ask for their details.
-function afterAnswer() {
-  if (!GUEST() || S.ask || S.gated) return;
-  S.asked++;
-  crm('guest_question_count', { asked: S.asked, ask_details_after: askAfter() });
-  if (S.asked >= askAfter()) needLead(null, 'limit');
-}
-// Something that needs a lead (shortlist, discount, counsellor, WhatsApp): take the details first, then do it.
-async function needLead(then, why) {
-  if (S.lead) return then && then();
-  S.after = then; S.gated = true; freezeChips(); $('#lockT').textContent = 'Answer above to keep chatting';
-  crm('details_requested', { reason: why, questions_asked: S.asked });
-  await bot(why === 'limit'
-    ? `<p>Happy to keep helping! Before we go on, let me save your details. Then I can build your shortlist and unlock your FMC discount of up to ₹50,000.</p>`
-    : why === 'discount' ? `<p>Your discount is linked to your phone number, so I’ll just need a few details first. It takes under a minute.</p>`
-    : `<p>Sure! I’ll just need a few details first. It takes under a minute.</p>`);
-  return askPhone('What’s your phone number? I’ll text you a 4-digit code to confirm it.', 0, ['Quick details', 'Takes under a minute.']);
-}
-async function startIntro() {
-  $('#lockT').textContent = 'Answer above to start chatting';
-  crm('intro_started'); welcome(esc(CFG.welcomeTitle), esc(CFG.welcomeText));
-  return askPhone('I’m the FindMyCollege assistant. I’ll compare universities for you and unlock your FMC discount of up to ₹50,000.</p><p>First, what’s your phone number? I’ll text you a 4-digit code to confirm it.', 500);
-}
-/* ---------------- Degree choice ---------------- */
-const DEG_RE = [['MBA', /\bmba\b|\bpgdm\b|master(s)? (of|in) business/], ['BBA', /\bbba\b|bachelor(s)? (of|in) business/], ['MCA', /\bmca\b|master(s)? (of|in) computer/], ['BCA', /\bbca\b|bachelor(s)? (of|in) computer/],
-  ['MCOM', /\bm\.? ?com\b|master(s)? (of|in) commerce/], ['BCOM', /\bb\.? ?com\b|bachelor(s)? (of|in) commerce/], ['MA', /\bm\.a\b|\bma (in|english|hindi|history|economics|psychology|political|sociology)\b|master(s)? (of|in) arts/], ['BA', /\bb\.a\b|\bba (in|english|hindi|history|economics|psychology|political|sociology)\b|bachelor(s)? (of|in) arts/]];
-// Reads a degree out of typed text. Returns null if none, or if more than one is named.
-function detectProgram(v) {
-  const t = v.toLowerCase().replace(/[’']/g, ''), hits = new Set();
-  DEG_RE.forEach(([k, re]) => re.test(t) && hits.add(k));
-  if (!hits.size && /data science|analytics|\bai\b|machine learning|coding|software|programming/.test(t)) hits.add(/after 12|12th|class 12|bachelor/.test(t) ? 'BCA' : S.program === 'BCA' ? 'BCA' : 'MCA');
-  return hits.size === 1 ? [...hits][0] : null;
-}
-function setProgram(k, how) {
-  const from = S.program; S.picked = true; S.program = k;
-  crm('program_selected', { selected: P().name, previous: from && from !== k ? DEG[from].name : null, how, lead_id: S.lead ? S.lead.id : null });
-  showStatus();
-}
-// The degree whose page the visitor is on comes first.
-function programList(onPick) {
-  const here = PAGES[$('#pageSel').value].deg, keys = here ? [here, ...PROGRAM_ORDER.filter(k => k !== here)] : PROGRAM_ORDER;
-  const w = chips(keys.map(k => [DEG[k].name, () => onPick(k), DEG[k].icon]));
-  w.classList.add('topics', 'programs');
-  w.querySelectorAll('.chip').forEach((b, i) => {
-    const d = DEG[keys[i]];
-    b.querySelector('span').insertAdjacentHTML('beforeend', `<small>${d.count} universities · from ${d.from}${keys[i] === here ? ' · This page' : ''}</small>`);
-    b.insertAdjacentHTML('beforeend', I.dot);
-  });
-  scroll();
-}
-// Topics that need a degree ask for one first.
-async function withDegree(fn) {
-  if (S.program) return fn();
-  const st = S;
-  await bot('<p>Sure. Which degree are you looking at?</p>');
-  if (S === st) programList(k => { setProgram(k, 'list'); return fn(); });
-}
-async function askEmail(lead) {
-  setAsk('email'); const st = S;
-  poseStep('mail', `Nice to meet you, ${esc(first())}!`, 'Where should I send your shortlist?');
-  await bot(`<p>${lead} Which email should I send your university shortlist to?</p>`);
-  placeField(st, 'email');
-}
-async function askState(lead) {
-  setAsk('state'); const st = S;
-  poseStep('thumbs', 'Where are you based?', 'It helps me find exam centres near you.');
-  await bot(`<p>${lead} Which state do you live in?</p>`);
-  placeField(st, 'state'); stepChips(st, 'state');
-}
-async function askQual(lead) {
-  setAsk('qual'); const st = S;
-  poseStep('think', 'A little about you', 'Your qualification decides which degrees you can join.');
-  await bot(`<p>${lead} What’s your highest qualification?</p><p>I’ll use it to check which degrees you can apply for.</p>`);
-  stepChips(st, 'qual');
-}
-function saveQual(q) {
-  S.lead.qualification = q; crm('lead_updated', { lead_id: S.lead.id, highest_qualification: q });
-  return askProgram('Got it.');
-}
-async function askProgram(lead) {
-  setAsk('program'); const st = S;
-  poseStep('point', 'Almost done!', 'Pick the degree you’re interested in.');
-  await bot(`<p>${lead} Which degree are you interested in?</p>`);
-  stepChips(st, 'program');
-}
-// Last intro question, as on the website form
-async function askUni() {
-  setAsk('uni'); const st = S;
-  poseStep('think', 'One last thing', 'Any university in mind? It’s fine if not.');
-  await bot(`<p>Do you have a preferred university for <b>${esc(P().name)}</b>?</p><p>These are the top ranked on FindMyCollege. Not sure yet? I’ll help you choose.</p>`);
-  stepChips(st, 'uni');
-}
-function saveUni(u) {
-  S.lead.university = u; crm('lead_updated', { lead_id: S.lead.id, preferred_university: u || 'not_sure', program: S.program });
-  finishIntro(`You’re all set, ${esc(first())}. Your FMC discount of up to <b>₹50,000</b> is unlocked on your number.</p><p>${aboutLine()}`);
-}
-const aboutLine = () => S.program ? `What would you like to know about <b>${esc(P().name)}</b>? I can compare universities, fees and approvals for you.` : 'What would you like to know?';
-async function changeProgram() {
-  const st = S;
-  await bot('<p>Sure. Which degree would you like to see?</p>');
-  if (S === st) programList(k => switchProgram(k, 'list'));
-}
-async function switchProgram(k, how, next) {
-  setProgram(k, how);
-  await bot(`<p>${next ? `Switching to <b>${esc(P().name)}</b>.` : aboutLine()}</p>`);
-  next ? next() : menuChips();
-}
+const ST = { search: ['Understanding your question', 'Looking up the details for you', 'Checking fees and approvals', 'Picking the best matches'], quick: ['Understanding your question', 'Looking up the details for you', 'Writing the answer'], flow: ['Understanding your question', 'Getting the options ready'] };
+const html = (box, s) => { const n = el(`<div>${s}</div>`); while (n.firstChild) box.appendChild(n.firstChild); hydrate(box); toEnd(); return box; };
 
-async function askPhone(lead, delay, head) {
-  setAsk('phone'); const st = S;
-  const [t, x] = head || (delay ? [esc(CFG.welcomeTitle), esc(CFG.welcomeText)] : ['Let’s try again', 'Which number should I use?']);
-  poseStep('wave', t, x);
-  await bot(`<p>${lead}</p><p class="note">By continuing, you agree to our privacy policy and to hear from FindMyCollege about admissions by call, SMS, WhatsApp or email.</p>`, { delay });
-  placeField(st, 'phone');
-}
-// Buttons that go with a step. Skipped if the chat was reset or moved on while the bot was typing.
-function stepChips(st, step) {
-  if (S !== st || S.ask !== step) return;
-  if (step === 'program') programList(k => { setProgram(k, 'list'); askUni(); });
-  if (step === 'uni') {
-    const top = P().unis.slice(0, 5);
-    const w = chips([...top.map(u => [u.name, () => saveUni(u.name)]), ['Not sure yet, help me choose', () => saveUni(null)]]);
-    w.classList.add('topics', 'plain', 'programs');
-    w.querySelectorAll('.chip').forEach((b, i) => { if (top[i]) b.querySelector('span').insertAdjacentHTML('beforeend', `<small>${esc(top[i].city)} · ${top[i].fee}</small>`); b.insertAdjacentHTML('beforeend', I.dot); });
-    scroll();
-  }
-  // Quick picks under the typed field: they fill it and send it
-  if (step === 'state') {
-    const w = el('<div class="chips quick"></div>');
-    TOP_STATES.forEach(s => { const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.textContent = s; b.onclick = () => { $('#msg').value = s; $('#composer').requestSubmit(); }; w.appendChild(b); });
-    add(w);
-  }
-  if (step === 'qual') { const w = chips(QUALS.map(q => [q, () => saveQual(q)])); w.classList.add('topics', 'plain', 'programs'); w.querySelectorAll('.chip').forEach(b => b.insertAdjacentHTML('beforeend', I.dot)); scroll(); }
-  if (step === 'otp') chips([['Resend code', () => { crm('otp_resent', { phone: maskPhone(S.draft.phone) }); askOtp('Done. A new code is on its way.'); }, 'refresh'], ['Change number', () => askPhone('No problem. Which number should I use instead?'), 'phone']]);
-}
-async function askOtp(text) {
-  setAsk('otp'); const st = S;
-  poseStep('phone', 'Check your SMS', 'Type the 4-digit code I just sent you.');
-  await bot(`<p>${text}</p>`);
-  placeField(st, 'otp');
-  stepChips(st, 'otp');
-}
-async function finishIntro(text) {
-  setAsk(null); const st = S; lastPose = null;
-  pose('cheer', `You’re all set, ${esc(first())}!`, 'Your discount is unlocked.');
-  await bot(`<p>${text}</p>`);
-  if (S !== st) return;
-  const then = S.after; S.after = null;
-  then ? then() : menuChips();
-}
-// Checks the field first: a mistake shows under the field, a good answer becomes a chat bubble.
-function answerIntro(v) {
-  const step = S.ask;
-  if (step === 'phone') {
-    const d = v.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
-    if (!/^[6-9]\d{9}$/.test(d) || /[a-z]/i.test(v)) return fieldError('Check the number: it should be 10 digits and start with 6, 7, 8 or 9.');
-    dockForm(); me('+91 ' + d);
-    S.draft.phone = d; crm('otp_sent', { phone: maskPhone(d) });
-    return askOtp(`Thanks! I’ve texted a 4-digit code to <b>+91&nbsp;${d}</b>.`);
-  }
-  if (step === 'otp') {
-    if (!/^\d{4}$/.test(v)) return fieldError('The code has 4 digits.');
-    if (v === '1111') {
-      crm('otp_failed'); $('#msg').value = ''; drawOtp(); fieldError('That code isn’t right. Check the SMS and try again.');
-      const f = $('#composer'); f.classList.remove('bad'); void f.offsetWidth; return f.classList.add('bad');
-    }
-    dockForm(); me('••••');
-    S.lead = { id: 'L-' + Math.floor(100000 + Math.random() * 900000), name: '', phone: S.draft.phone };
-    crm('lead_created', { lead_id: S.lead.id, phone: maskPhone(S.lead.phone), verified: true });
-    return askName();
-  }
-  if (step === 'name') {
-    const name = v.replace(/\s+/g, ' ');
-    if (!/^[\p{L}\p{M}][\p{L}\p{M} .'’-]{1,49}$/u.test(name)) return fieldError('Please use letters only, for example Aarav Sharma.');
-    dockForm(); me(name);
-    S.lead.name = name; crm('lead_updated', { lead_id: S.lead.id, name });
-    return askEmail(`Nice to meet you, ${esc(first())}!`);
-  }
-  if (step === 'email') {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return fieldError('That email looks incomplete. It should look like name@example.com.');
-    dockForm(); me(v);
-    S.lead.email = v; crm('lead_updated', { lead_id: S.lead.id, email: v });
-    return askState(`Thanks, ${esc(first())}!`);
-  }
-  if (step === 'state') {
-    const s = matchState(v);
-    if (!s) return fieldError('Type your state’s name, for example Maharashtra.');
-    dockForm(); me(s);
-    S.lead.state = s; crm('lead_updated', { lead_id: S.lead.id, state: s });
-    return askQual('Thanks!');
-  }
-}
-async function askName() {
-  setAsk('name'); const st = S;
-  poseStep('thumbs', 'Number verified', 'Now, what should I call you?');
-  await bot('<p>Your number is confirmed. What’s your full name?</p>');
-  placeField(st, 'name');
-}
-
-/* ---------------- Topics ---------------- */
-const tags = u => u.appr.filter(a => a !== 'NBA').map(a => `<i>${a}</i>`).join('');
-function uniRows(list) {
-  return `<div class="unis">${list.map(u => `<div class="uni"><span class="rk">#${u.rank}</span><span class="nm"><b>${esc(u.name)}</b><small>${esc(u.city)}</small><span class="ap">${tags(u)}</span></span><span class="fee">${u.fee}<small>total fee</small></span></div>`).join('')}</div>`;
-}
-function budgetChips(extra = []) {
-  const all = [['Under ₹1 lakh', () => topicBudget(100000), 'rupee'], ['₹1–2 lakh', () => topicBudget(200000, 100000), 'rupee'], ['Get my shortlist', applyNow, 'check'], ...extra];
-  chips(all.filter(c => !(S.budget && c[0] === (S.budget === 100000 ? 'Under ₹1 lakh' : '₹1–2 lakh'))).slice(0, 4));
-}
-async function topicCompare(list, title) {
-  if (!S.program) return withDegree(() => topicCompare(list, title));
-  track('compare');
-  const rows = list || P().unis;
-  await bot(list ? `<p>${title}</p>` : `<p>Here are the top-ranked universities for <b>${esc(P().name)}</b>, out of ${P().count} on FindMyCollege. Ranks come from NIRF, NAAC and AICTE records, not self-reported figures.</p>`);
-  const c = card(`<div class="card-h"><span class="ic">${I.award}</span>${esc(P().name)}: ${list ? 'your matches' : 'top universities'}</div><div class="card-b">${uniRows(rows.slice(0, 5))}</div>${rows.length > 5 ? `<div class="card-f"><button class="cta ghost" data-a="more">Show ${rows.length - 5} more</button></div>` : ''}`);
-  const more = c.querySelector('[data-a=more]');
-  if (more) more.onclick = () => { c.querySelector('.card-b').innerHTML = uniRows(rows); more.parentElement.remove(); crm('compare_expanded', { program: S.program }); };
-  budgetChips();
-}
-async function topicBudget(max, min = 0) {
-  if (!S.program) return withDegree(() => topicBudget(max, min));
-  track('budget'); if (max !== Infinity) S.budget = max;
-  const hits = P().unis.filter(u => u.min <= max && u.min >= min).sort((a, b) => a.min - b.min);
-  crm('budget_set', { program: S.program, max: max === Infinity ? null : max, min: min || null, matches: hits.length });
-  if (max === Infinity) return topicCompare(hits.slice(0, 5), `Lowest fees first: the top-ranked <b>${esc(P().name)}</b> universities that cost the least. Every one is UGC-approved.`);
-  if (!hits.length) {
-    const c = [...P().unis].sort((a, b) => a.min - b.min)[0];
-    await bot(`<p>None of the top-ranked ${esc(P().short)} universities fit that budget. The lowest is <b>${esc(c.name)}</b> at ${c.fee}.</p><p>With the FMC discount you could pay up to ₹50,000 less, and EMI starts at ₹3,000 a month.</p>`);
-    return chips([['FMC discount', topicDiscount, 'spark'], ['Book a 1:1 session', topicCounsellor, 'phone']]);
-  }
-  return topicCompare(hits, `${hits.length} of the top-ranked ${esc(P().short)} universities cost ${min ? `${lakh(min)} to ${lakh(max)}` : `under ${lakh(max)}`} in total. Lowest fee first:`);
-}
-async function topicFees() {
-  if (!S.program) return withDegree(topicFees);
-  track('fees');
-  const u = [...P().unis].sort((a, b) => a.min - b.min), lo = u[0], hi = u[u.length - 1], mid = u[Math.floor(u.length / 2)];
-  await bot(`<p>Total fees for an ${esc(P().name)} range from <b>${lo.fee}</b> to <b>${hi.fee}</b> at the top-ranked universities.</p>`);
-  card(`<div class="card-h"><span class="ic">${I.rupee}</span>${esc(P().name)} fees</div>
-    <div class="card-b"><div class="kv">
-      <span>Lowest total fee</span><b>${lo.fee}</b><span class="sub">${esc(lo.name)}</span><span></span>
-      <span>Typical total fee</span><b>${mid.fee}</b>
-      <span>Highest total fee</span><b>${hi.fee}</b><span class="sub">${esc(hi.name)}</span><span></span>
-      <span>No-cost EMI</span><b>from ₹3,000 a month</b>
-      <span class="total">FMC discount</span><b class="total deal-t">up to ₹50,000 off</b></div>
-      <p class="note">Fees are for the whole ${P().years}-year degree. Online costs 40–60% less than campus: no hostel, travel or food bills.</p></div>`);
-  budgetChips([['FMC discount', topicDiscount, 'spark']]);
-}
-async function topicDiscount() {
-  track('discount');
-  await bot(S.lead ? `<p>Good news, ${esc(first())}: your FMC discount is already unlocked on <b class="nb">${maskPhone(S.lead.phone)}</b>. Your counsellor applies it when you enrol.</p>` : '<p>Every learner who enrols through FindMyCollege gets an exclusive discount.</p>');
-  const c = card(`<div class="card-h deal"><span class="ic">${I.spark}</span>Exclusive FMC discount</div>
-    <div class="card-b"><p class="big-num">Up to ₹50,000 off</p><ul class="list">
-      <li>${I.check}<span>Pay up to ₹50,000 less for <b>the same degree</b>, straight from the university.</span></li>
-      <li>${I.check}<span><b>No agent markups</b> and zero brokerage, ever.</span></li>
-      <li>${I.check}<span>Up to <b>50% scholarship</b> at partner universities, for a limited time.</span></li>
-      <li>${I.check}<span>Over <b>₹60 lakh</b> already given back to learners.</span></li></ul></div>
-    ${S.lead ? '' : '<div class="card-f"><button class="cta" data-a="unlock">Unlock my discount</button></div>'}`);
-  const u = c.querySelector('[data-a=unlock]');
-  if (u) u.onclick = () => { me('Unlock my discount'); needLead(topicDiscount, 'discount'); };
-  chips(S.lead ? [['Get my shortlist', applyNow, 'check'], ['Book a 1:1 session', topicCounsellor, 'phone']] : [['Compare universities', topicCompare, 'award'], ['Is online valid?', topicValid, 'shield']]);
-}
-async function topicValid() {
-  track('validity');
-  await bot('<p>Yes. A UGC-approved online degree is worth exactly the same as a campus degree.</p>');
-  card(`<div class="card-h"><span class="ic">${I.shield}</span>One degree. No difference.</div>
-    <div class="card-b"><ul class="list">
-      <li>${I.check}<span>The <b>same UGC-DEB certificate</b> as on campus. It doesn’t say “online”.</span></li>
-      <li>${I.check}<span>Valid for <b>government jobs</b>, UPSC and state PSC exams.</span></li>
-      <li>${I.check}<span>Accepted for higher studies, and <b>WES verified</b> for study or work abroad.</span></li>
-      <li>${I.check}<span>Every university we list is checked against official UGC, NAAC and AICTE records.</span></li></ul>
-      <p class="note">Check that the university is on the UGC-DEB list for your exact degree. Every university on FindMyCollege is.</p></div>`);
-  chips([['Compare universities', topicCompare, 'award'], ['Fees & budget', topicFees, 'rupee'], ['Book a 1:1 session', topicCounsellor, 'phone']]);
-}
-async function topicElig() {
-  if (!S.program) return withDegree(topicElig);
-  track('eligibility');
-  const d = P(), q = S.lead && S.lead.qualification;
-  const school = q && /12th|Diploma/.test(q), pursuing = q === 'Pursuing graduation';
-  let verdict = '';
-  if (q && d.level === 'PG' && school) verdict = `<span class="pill warn">${I.alert}Not yet</span><p style="margin-top:8px">${esc(d.short)} needs a bachelor’s degree. With ${esc(q)}, you can start an <b>${esc(DEG[d.ug].name)}</b> now.</p>`;
-  else if (q && d.level === 'PG' && pursuing) verdict = `<span class="pill warn">${I.clock}Almost</span><p style="margin-top:8px">Some universities let you apply in your final year of graduation. A counsellor can tell you which.</p>`;
-  else if (q) verdict = `<span class="pill">${I.check}You’re eligible</span><p style="margin-top:8px">With ${esc(q)}, you can apply for ${esc(d.name)} at most universities.</p>`;
-  await bot(`<p>Here’s who can join an <b>${esc(d.name)}</b>:</p>`);
-  card(`<div class="card-h"><span class="ic">${I.check}</span>${esc(d.name)} eligibility</div>
-    <div class="card-b"><ul class="list">${d.elig.map(e => `<li>${I.check}<span>${esc(e)}</span></li>`).join('')}</ul>${verdict ? `<div style="margin-top:12px">${verdict}</div>` : ''}</div>`);
-  if (q && d.level === 'PG' && school) return chips([[`See ${DEG[d.ug].name}`, () => switchProgram(d.ug, 'eligibility', topicCompare), DEG[d.ug].icon], ['Book a 1:1 session', topicCounsellor, 'phone']]);
-  chips([['Compare universities', topicCompare, 'award'], ['Fees & budget', topicFees, 'rupee']]);
-}
-async function topicCareers() {
-  if (!S.program) return withDegree(topicCareers);
-  track('careers');
-  await bot(`<p>These are common roles after an <b>${esc(P().name)}</b>, with typical starting pay in India:</p>`);
-  card(`<div class="card-h"><span class="ic">${I.brief}</span>Careers after ${esc(P().short)}</div>
-    <div class="card-b"><div class="roles">${P().roles.map(([r, p]) => `<div class="role"><b>${esc(r)}</b>${esc(p)}</div>`).join('')}</div>
-    <p class="note">Most universities on FindMyCollege offer placement support: resume reviews, mock interviews and job drives.</p></div>`);
-  chips([['Compare universities', topicCompare, 'award'], ['Book a 1:1 session', topicCounsellor, 'phone']]);
-}
-async function faqWorking() {
-  track('working');
-  await bot('<p>Yes, online degrees are built for people who work. Live classes are on weekends or evenings, and every class is recorded, so you can catch up any time.</p><p>Exams are online too: you take them from home on your laptop or phone, with remote proctoring.</p>');
-  chips([['Compare universities', topicCompare, 'award'], ['Fees & budget', topicFees, 'rupee']]);
-}
-async function topicUni(name) {
-  track('university');
-  const offers = Object.values(DEG).map(d => ({ d, u: d.unis.find(u => u.name === name) })).filter(x => x.u);
-  const pick = offers.find(x => x.d.key === S.program) || offers[0], u = pick.u;
-  crm('university_viewed', { university: name, program: S.program });
-  await bot(`<p><b>${esc(name)}</b>, ${esc(u.city)}, is ranked <b>#${u.rank}</b> for ${esc(pick.d.name)} on FindMyCollege.</p>`);
-  card(`<div class="card-h"><span class="ic">${I.award}</span>${esc(name)}</div>
-    <div class="card-b"><div class="ap" style="margin-bottom:10px">${tags(u)}</div><div class="kv">${offers.map(x => `<span>${esc(x.d.name)} · rank #${x.u.rank}</span><b>${x.u.fee}</b>`).join('')}</div>
-    <p class="note">Total fees for the whole degree. Your FMC discount of up to ₹50,000 applies on top.</p></div>`);
-  chips([['Send me the brochure', () => sendAsset('brochure', name), 'doc'], ['Compare with others', () => S.program === pick.d.key ? topicCompare() : switchProgram(pick.d.key, 'university', topicCompare), 'award'], ['Book a 1:1 session', topicCounsellor, 'phone']]);
-}
-
-/* ---------------- Shortlist / lead capture ---------------- */
-// FindMyCollege doesn't take applications itself: a counsellor helps the learner apply to the university,
-// with the FMC discount applied. So the chat's goal is a shortlist and a 1:1 session.
-const portalUrl = () => /^https:\/\//.test(CFG.portal) ? CFG.portal.replace(/\/+$/, '') : CFG_DEFAULT.portal;
-async function applyNow() {
-  if (!S.lead) return needLead(applyNow, 'shortlist');
-  if (!S.program) return withDegree(applyNow);
-  track('shortlist');
-  const all = [...P().unis], cheap = [...all].sort((a, b) => a.min - b.min)[0];
-  const pref = S.lead.university && all.find(u => u.name === S.lead.university);
-  const fit = S.budget ? all.filter(u => u.min <= S.budget) : all;
-  const top = [...new Set([pref, ...fit, ...all].filter(Boolean))].slice(0, 3);
-  if (!top.includes(cheap)) top[2] = cheap;
-  const why = u => u === pref ? 'Your choice' : u === cheap ? 'Lowest fee' : u.appr.includes('NAAC A++') ? 'NAAC A++' : 'Top ranked';
-  crm('shortlist_shared', { lead_id: S.lead.id, program: S.program, universities: top.map(u => u.name), budget: S.budget || null, channel: 'email' });
-  await bot(`<p>Here’s your ${esc(P().short)} shortlist, ${esc(first())}${S.budget ? `, within ${lakh(S.budget)}` : ''}. I’ve emailed it to you too.</p>`);
-  const c = card(`<div class="card-h"><span class="ic">${I.check}</span>Your shortlist</div>
-    <div class="card-b"><div class="unis">${top.map(u => `<div class="uni"><span class="rk">#${u.rank}</span><span class="nm"><b>${esc(u.name)}</b><small>${esc(u.city)}</small><span class="why">${why(u)}</span></span><span class="fee">${u.fee}<small>before discount</small></span></div>`).join('')}</div></div>
-    <div class="card-f"><button class="cta" data-a="call">${I.phone}Book a free 1:1 session</button><a class="cta ghost" data-a="all" href="${esc(portalUrl() + P().path)}" target="_blank" rel="noopener">See all ${P().count}${I.ext}</a></div>`);
-  c.querySelector('[data-a=call]').onclick = () => { me('Book a free 1:1 session'); topicCounsellor(); };
-  c.querySelector('[data-a=all]').onclick = () => crm('listing_opened', { lead_id: S.lead.id, program: S.program });
-  chips([['Fees & budget', topicFees, 'rupee'], ['FMC discount', topicDiscount, 'spark']]);
-}
-async function sendAsset(intent, about) {
-  if (!S.lead) return needLead(() => sendAsset(intent, about), 'asset_' + intent);
-  track('request_' + intent);
-  crm('asset_sent', { lead_id: S.lead.id, asset: intent, university: about || null, channel: 'whatsapp' });
-  await bot(`<p>Done. I’m sending the ${about ? esc(about) + ' ' : ''}brochure to you on WhatsApp. What else would you like to know?</p>`);
-  menuChips();
-}
-
-/* ---------------- 1:1 session: no live chat, a counsellor calls back ---------------- */
-async function topicCounsellor() {
-  if (!S.lead) return needLead(topicCounsellor, 'counsellor');
-  track('counsellor');
-  const to = `<b class="nb">${maskPhone(S.lead.phone)}</b>`;
-  if (S.callback) await bot(`<p>Your session is already booked. A counsellor will call you on ${to} shortly.</p>`);
-  else {
-    S.callback = true;
-    crm('callback_requested', { lead_id: S.lead.id, promised_within_minutes: +CFG.callbackMins || 5, program: S.program, state: S.lead.state, highest_qualification: S.lead.qualification, preferred_university: S.lead.university || null, budget: S.budget || null, topics_viewed: S.intents });
-    await bot(`<p>Booked, ${esc(first())}! An FMC counsellor will call you on ${to} within <b>${+CFG.callbackMins || 5} minutes</b>. The session is free, with no agent fees.</p><p>Meanwhile, is there anything else you’d like to know?</p>`);
-  }
-  menuChips(topicCounsellor);
-}
-async function goWhatsApp() {
-  if (!S.lead) return needLead(goWhatsApp, 'whatsapp');
-  crm('moved_to_whatsapp', { lead_id: S.lead && S.lead.id });
-  await bot('<p>Let’s continue on WhatsApp. Our counsellors will have this chat.</p>');
-  card(`<div class="card-b" style="display:flex;gap:10px;align-items:center"><span style="flex:1;color:var(--ink-2)">wa.me link with a pre-filled message: “${esc(S.program ? P().short : 'Online degree')}, ref ${S.lead ? S.lead.id : 'new'}”</span><button class="cta wa">${I.wa}Open</button></div>`);
-}
-
-/* ---------------- Free text ---------------- */
-// Typed questions are matched to the built-in answers. Order matters: the first match wins.
-const RULES = [
-  [/discount|scholar|offer|coupon|cashback|50,?000|brokerage|markup/i, topicDiscount],
-  [/valid|ugc|\bdeb\b|naac|aicte|recogn|approv|fake|govt|government|upsc|psc|\bwes\b|abroad|accepted/i, topicValid],
-  [/eligib|percent|%|marks|qualif|can i (apply|join|do)/i, topicElig],
-  [/best|top|rank|compare|\bvs\b|versus|which (university|college|one)|options|universities|colleges/i, topicCompare],
-  [/fee|cost|price|kitna|paisa|emi|instal|loan|afford|budget/i, topicFees],
-  [/job|salary|placement|career|package|lpa|scope|future/i, topicCareers],
-  [/working|full.?time|office|weekend|timing|class|exam|attendance|recorded|live/i, faqWorking],
-  [/shortlist|apply|admission|enrol|enroll|join|seat/i, applyNow],
-  [/human|counsel|call|talk|session|agent|person|number/i, topicCounsellor],
-  [/whats ?app/i, goWhatsApp],
-];
-$('#composer').onsubmit = async e => {
-  e.preventDefault();
-  const v = $('#msg').value.trim(); if (!v) return;
-  // Nothing but the requested field is accepted until the details are in.
-  if (S.ask) { clearTimeout(otpTimer); if ($('.field')) answerIntro(v); return; }
-  $('#msg').value = ''; me(v);
-  await routeText(v);
-  afterAnswer();
-};
-// "under 1.5 lakh", "below 80k", "within 2L"
+/* ---------------- Reading a question ---------------- */
+const DEG_RE = [['MBA', /\bmba\b|\bpgdm\b|master(s)? (of|in) business/], ['BBA', /\bbba\b|bachelor(s)? (of|in) business/], ['MCA', /\bmca\b|master(s)? (of|in) computer/], ['BCA', /\bbca\b|bachelor(s)? (of|in) computer/], ['MCOM', /\bm\.? ?com\b/], ['BCOM', /\bb\.? ?com\b/], ['MA', /\bm\.a\b|\bma (in|english|economics|psychology|history)\b|master(s)? (of|in) arts/], ['BA', /\bb\.a\b|\bba (in|english|economics|psychology|history)\b|bachelor(s)? (of|in) arts/]];
+function findDeg(t) { const hits = DEG_RE.filter(([, re]) => re.test(t)).map(([k]) => k); return hits.length === 1 ? hits[0] : null; }
+function findUnis(t) { return UNI_ALIASES.filter(([re]) => re.test(t)).map(([, n]) => n); }
 function parseBudget(t) {
   const m = t.replace(/,/g, '').match(/(?:under|below|less than|within|upto|up to|max(?:imum)?|budget(?: of| is)?|around|<)\s*(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)\s*(lakhs?|lacs?|l\b|k\b|thousand)?/i);
   if (!m) return null;
@@ -1197,124 +595,405 @@ function parseBudget(t) {
   n = /^l/.test(u) ? n * 100000 : /^(k|t)/.test(u) ? n * 1000 : n < 100 ? n * 100000 : n;
   return n >= 10000 && n <= 1000000 ? n : null;
 }
-async function routeText(v) {
-  const t = v.toLowerCase(), k = detectProgram(v);
-  if (/(change|switch|other|another|different|all|list|which)\b.*(program|course|degree)/i.test(v) && !k) return changeProgram();
-  if (k && k !== S.program) setProgram(k, 'typed');
-  const uni = findUni(t);
-  if (uni && !/compare|\bvs\b|versus|or\b/.test(t)) return topicUni(uni);
-  const b = parseBudget(t);
-  if (b) return topicBudget(b);
-  if (/low(est)? fee|cheap|afford|lowest|less fee|minimum fee|kam fee/.test(t) && !/emi|loan/.test(t)) return topicBudget(Infinity);
-  const hit = RULES.find(([re]) => re.test(v));
-  if (hit) return hit[1]();
-  if (k) return topicCompare();
-  return unanswered(v);
-}
-async function unanswered(v) {
-  S.unanswered.push(v); crm('unanswered_question', { text: v });
-  await bot('<p>Good question. The answer depends on the university, so the quickest way is a free 1:1 session with an FMC counsellor. They’ll check it for you.</p><p>Meanwhile, here’s what I can help with right away:</p>');
-  chips([['Book a 1:1 session', topicCounsellor, 'phone'], ['Compare universities', topicCompare, 'award'], ['Show me the main topics', menuChips]]);
+async function answer(text) {
+  const t = text.toLowerCase().replace(/[’']/g, ''), unis = findUnis(t);
+  let k = findDeg(t);
+  if (!k && /data science|analytics|\bai\b|machine learning|coding|software|programming/.test(t)) k = /12th|after 12|bachelor|class 12/.test(t) ? 'BCA' : 'MCA';
+  if (k) S.deg = k;
+  const working = /work|job|office|employ/.test(t), budget = parseBudget(t);
+  crm('question_asked', { question: text, program: k || S.deg });
+  if (/^cost calculator$|cost a month|monthly|per month|calculat|how much (will|would) i save|emi/.test(t)) return costFlow(unis[0], k || S.deg);
+  if (/compare|\bvs\b|versus|difference between|better/.test(t)) return compareFlow(k || S.deg, unis);
+  if (/help me (pick|choose)|which degree|pick a degree|confused|not sure what|what should i (do|study)/.test(t)) return pickDegree();
+  if (/valid|ugc|\bdeb\b|govt|government|upsc|psc|recogni|approved|\bwes\b|fake|accepted/.test(t)) return validAns(/govt|government|upsc|psc/.test(t));
+  if (/discount|scholar|offer|coupon|cashback/.test(t)) return discountAns();
+  if (/counsel|call me|talk to|speak to|human|1:1|one on one|session|callback|call back/.test(t)) return counsellor();
+  if (/shortlist|wishlist/.test(t)) return showShortlist();
+  if (/eligib|can i (do|apply|join|take)|qualification|percent|marks/.test(t) && !/best|top/.test(t)) return eligAns(k || S.deg, unis[0]);
+  if (unis.length) return uniAns(unis[0], k || S.deg);
+  if (budget || /low(est)? fee|cheap|afford|lowest|less fee|budget/.test(t)) return search({ k: k || S.deg, max: budget || null, working, low: !budget, text });
+  if (k) return search({ k, best: true, working, after12: /12th|after 12/.test(t), text });
+  return fallback(text);
 }
 
-/* ---------------- Utilities ---------------- */
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-function maskPhone(p) { return '+91 ' + p.slice(0, 2) + '••••' + p.slice(-4); }
+/* ---------------- Answers ---------------- */
+function cardHtml(u, k, tag) {
+  const [a, b] = ARTS[hsh(u.name) % ARTS.length], on = S.short.some(x => x.name === u.name && x.k === k), ranged = /–/.test(u.fee);
+  return `<article class="uc" data-n="${esc(u.name)}" data-k="${k}">
+    <div class="art" style="background:linear-gradient(135deg,${a},${b})">${I.bld}${tag ? `<span class="tag">${tag}</span>` : ''}<button class="heart${on ? ' on' : ''}" data-a="heart" aria-label="Add ${esc(u.name)} ${esc(degLabel(k))} to your wishlist" aria-pressed="${on}">${I.heart}</button></div>
+    <div class="body"><div class="nm"><span class="lg">${esc(initials(u.name))}</span><span>${esc(u.name)}</span></div>
+      <a class="deg" href="https://findmycollege.com${DEG[k].path}" target="_blank" rel="noopener">${esc(degLabel(k))}${I.ext}</a>
+      <div class="stats"><div><b>${DEG[k].years} <small>yrs</small></b><span>Duration</span></div><div><b>${ranged ? u.fee.replace('–', ' – ') : u.fee.replace('₹', '₹')}</b><span>Total fees</span></div></div>
+      <div class="fine">${meta(u.name).schol > 3 ? '* May reduce with scholarships' : ''}</div>
+      <button class="sl${on ? ' on' : ''}" data-a="short">${on ? 'Shortlisted' : 'Shortlist'}</button>
+      <div class="lk"><button data-a="cost">Cost a month</button><button data-a="cmp">Compare</button></div></div></article>`;
+}
+function wireCards(box) {
+  box.querySelectorAll('.uc').forEach(c => c.onclick = e => {
+    const a = e.target.closest('[data-a]'); if (!a) return;
+    const name = c.dataset.n, k = c.dataset.k;
+    if (a.dataset.a === 'short' || a.dataset.a === 'heart') return shortlist(name, k);
+    if (a.dataset.a === 'cost') { reply(`Cost of ${degLabel(k)} at ${name}`); return costFlow(name, k, true); }
+    if (a.dataset.a === 'cmp') { reply(`Compare ${name} with another college`); return compareFlow(k, [name], true); }
+  });
+}
+function sourcesHtml(k) { return `<details class="src"><summary>Sources (${k ? 2 : 1})</summary>${k ? `<a href="https://findmycollege.com${DEG[k].path}" target="_blank" rel="noopener">${esc(DEG[k].name)} universities in India · findmycollege.com</a>` : ''}<a href="https://findmycollege.com/" target="_blank" rel="noopener">University fee and approval records · findmycollege.com</a></details>`; }
+function alsoHtml(list) { return `<div class="also"><h3>You might also ask</h3>${list.map(q => `<button data-q="${esc(q)}">${I.plus}<span>${esc(q)}</span></button>`).join('')}</div>`; }
+function wireAlso(box) { box.querySelectorAll('.also [data-q]').forEach(b => b.onclick = () => ask(b.dataset.q)); }
+const fmtRange = list => { const lo = Math.min(...list.map(u => u.min)), hi = Math.max(...list.map(u => feeMax(u.fee))); return `${lakhShort(lo)} – ${lakhShort(hi)}`; };
+const feeMax = f => { const m = f.replace(/[₹,]/g, '').match(/^([\d.]+)(?:–([\d.]+))?([LK])$/); return m ? Math.round(+(m[2] || m[1]) * (m[3] === 'L' ? 100000 : 1000)) : 0; };
+const lakhShort = n => n >= 100000 ? `₹${+(n / 100000).toFixed(2)}L` : `₹${Math.round(n / 1000)}K`;
+
+// Which degree? Asked inside the answer when a question needs one.
+async function needDeg(then, q = 'Which degree are you looking at?') {
+  const box = await think(ST.flow);
+  html(box, `<h3>${esc(q)}</h3>`);
+  pick(box, FORM_DEGS.map(k => [degLabel(k), `${DEG[k].count} colleges`, k]), (k, label) => { S.deg = k; reply(label); crm('program_selected', { program: k, how: 'list' }); then(k); });
+}
+// Radio-style choice rows that collapse into "✓ chosen" once picked
+function pick(box, rows, onPick, { two, search } = {}) {
+  const wrap = el(`<div class="pickwrap" style="display:flex;flex-direction:column;gap:7px">${search ? `<input class="osearch" placeholder="Search a college" aria-label="Search a college">` : ''}<div class="opts${two ? ' two' : ''}"></div></div>`);
+  const opts = wrap.querySelector('.opts');
+  const draw = q => { opts.innerHTML = rows.filter(r => !q || r[0].toLowerCase().includes(q)).slice(0, search ? 6 : 99).map(r => `<button class="opt" data-v="${esc(r[2])}"><i class="r"></i><span>${esc(r[0])}</span>${r[1] ? `<small>${esc(r[1])}</small>` : ''}</button>`).join('') || '<p class="tiny">No college by that name in this list.</p>'; };
+  draw('');
+  if (search) wrap.querySelector('input').oninput = e => draw(e.target.value.trim().toLowerCase());
+  opts.onclick = e => { const b = e.target.closest('.opt'); if (!b) return; const r = rows.find(x => String(x[2]) === b.dataset.v); wrap.outerHTML = `<div class="picked">${I.check}${esc(r[0])}</div>`; hydrate(box); onPick(r[2], r[0]); };
+  box.appendChild(wrap); toEnd();
+  return wrap;
+}
+
+async function search({ k, max, working, low, best, after12, text }) {
+  if (!k) return needDeg(kk => search({ k: kk, max, working, low, best, after12, text }));
+  S.deg = k; if (max) S.budget = max;
+  const d = DEG[k];
+  let list = [...d.unis];
+  if (max) list = list.filter(u => u.min <= max);
+  if (low || max) list.sort((a, b) => a.min - b.min);
+  const box = await think(ST.search);
+  if (!list.length) {
+    const c = [...d.unis].sort((a, b) => a.min - b.min)[0];
+    html(box, `<p>${esc(degLabel(k))}, budget up to ${lakhShort(max)}, noted.</p><p>None of the top-ranked ${esc(d.short)} colleges fit that budget. The lowest total fee is <b>${c.fee}</b> at ${esc(c.name)}. With an FMC scholarship of up to ₹50,000 it could come close.</p>`);
+    html(box, `<div class="cards">${cardHtml(c, k, 'LOWEST FEES')}</div>`); wireCards(box);
+    html(box, alsoHtml([`Cost a month for ${degLabel(k)} at ${c.name}`, 'How do FMC scholarships work?', 'Book a free 1:1 session']));
+    return wireAlso(box);
+  }
+  const show = list.slice(0, 4), cheapest = [...show].sort((a, b) => a.min - b.min)[0], suits = max ? show.find(u => u.appr.some(a => /A\+/.test(a))) || show[0] : show[0];
+  const noted = [degLabel(k), max ? `budget up to ${lakhShort(max)}` : low ? 'lowest fees first' : null, working ? 'while working' : null, after12 ? 'after 12th' : null].filter(Boolean).join(', ');
+  html(box, `<p>${esc(noted)}, noted.</p><ul class="b">
+      <li><b>Compare</b> the monthly payment options and the number of specialisations across these options.</li>
+      <li><b>Suits you:</b> ${esc(suits.name)}, because ${max ? 'the fee is within your budget and it has NAAC ' + (suits.appr.find(a => /NAAC/.test(a)) || 'approval').replace('NAAC ', '') : best ? `it’s ranked #${suits.rank} for ${esc(d.short)} on FindMyCollege` : 'it has the lowest fee of the top-ranked colleges'}.</li>
+      ${working ? '<li><b>Working?</b> All of these run weekend live classes, with recordings, and online exams you can take from home.</li>' : ''}</ul>
+    <p>You can open the cards to see more details.</p><p>What else would you like to know?</p>
+    <div class="cards">${show.map(u => cardHtml(u, k, u === cheapest && show.length > 1 ? 'LOWEST FEES' : '')).join('')}</div>
+    <div class="kpis"><div><b>${list.length}</b><span>matches found</span></div><div><b>${fmtRange(show)}</b><span>total fees</span></div><div><b>${d.years} Years</b><span>duration</span></div></div>
+    ${sourcesHtml(k)}${alsoHtml([`Check eligibility for ${degLabel(k)} at ${suits.name}`, `Cost a month for ${degLabel(k)} at ${cheapest.name}`, `Compare ${show[0].name} vs ${show[1] ? show[1].name : cheapest.name}`])}`);
+  wireCards(box); wireAlso(box);
+  crm('results_shown', { program: k, budget: max || null, matches: list.length, intent: 'search' });
+}
+
+async function uniAns(name, k) {
+  const offers = Object.values(DEG).filter(d => d.unis.some(u => u.name === name));
+  if (!offers.length) return fallback(name);
+  k = k && uniFor(k, name) ? k : offers[0].key; S.deg = k;
+  const u = uniFor(k, name), m = meta(name), box = await think(ST.quick);
+  html(box, `<p><b>${esc(name)}</b> (${esc(u.city)}) is ranked <b>#${u.rank}</b> for ${esc(DEG[k].name)} on FindMyCollege, with a total fee of ${u.fee}.</p><ul class="b">
+      <li><b>Approvals:</b> ${u.appr.join(', ')}.</li><li><b>Online since ${m.since}</b>, with ${m.specs} specialisations and ${m.schol} scholarships listed.</li>
+      ${offers.length > 1 ? `<li><b>Also offers:</b> ${offers.filter(d => d.key !== k).map(d => `${esc(d.short)} (${uniFor(d.key, name).fee})`).join(', ')}.</li>` : ''}</ul>
+    <div class="cards">${cardHtml(u, k)}</div>${sourcesHtml(k)}${alsoHtml([`Check eligibility for ${degLabel(k)} at ${name}`, `Cost a month for ${degLabel(k)} at ${name}`, `Compare ${name} with another college`])}`);
+  wireCards(box); wireAlso(box); crm('university_viewed', { university: name, program: k });
+}
+
+async function validAns(govt) {
+  const box = await think(ST.quick);
+  html(box, `<p>Yes. ${govt ? 'An online degree from a UGC-DEB entitled university is valid for government jobs.' : 'An online degree from a UGC-DEB entitled university is worth the same as a campus degree.'}</p><ul class="b">
+      <li><b>Same certificate:</b> you get the same UGC-DEB degree as on campus. It doesn’t say “online”.</li>
+      <li><b>Government jobs:</b> valid for central and state government jobs, UPSC and state PSC exams.</li>
+      <li><b>Higher studies and abroad:</b> accepted for a master’s or PhD, and WES verified for study or work abroad.</li>
+      <li><b>Check first:</b> make sure the university is on the UGC-DEB list for your exact degree. Every university on FindMyCollege is.</li></ul>
+    <p>What else would you like to know?</p>${sourcesHtml(null)}${alsoHtml(['MBA under ₹1.5 lakh', 'Help me pick a degree', 'Compare two colleges'])}`);
+  wireAlso(box); crm('intent_viewed', { intent: 'validity' });
+}
+async function discountAns() {
+  const box = await think(ST.quick);
+  html(box, `<p>Every learner who enrols through FindMyCollege gets an exclusive FMC scholarship.</p><ul class="b">
+      <li><b>Up to ₹50,000 off</b> the university fee, for the same degree.</li><li><b>No agent markups</b> and zero brokerage, ever.</li><li><b>Up to 50% scholarship</b> at partner universities, for a limited time.</li><li>Over <b>₹60 lakh</b> already given back to learners.</li></ul>
+    <p>${S.lead ? `It’s linked to your number, ${esc(first())}. A counsellor applies it when you enrol.` : 'Sign up to lock it to your number.'}</p>${alsoHtml(['Book a free 1:1 session', 'MBA under ₹1.5 lakh', 'Cost calculator'])}`);
+  wireAlso(box); crm('intent_viewed', { intent: 'discount' });
+}
+async function eligAns(k, uniName) {
+  if (!k) return needDeg(kk => eligAns(kk, uniName), 'Which degree do you want to check?');
+  const d = DEG[k], q = S.lead && S.lead.qualification, box = await think(ST.quick);
+  let verdict = '';
+  if (q && d.level === 'PG' && /12th/.test(q)) verdict = `<p><b>For you:</b> ${esc(d.short)} needs a bachelor’s degree. With 12th, you can start an <b>${esc(DEG[d.ug].name)}</b> now.</p>`;
+  else if (q && /Pursuing/.test(q) && d.level === 'PG') verdict = '<p><b>For you:</b> some universities let you apply in the final year of graduation. A counsellor can tell you which.</p>';
+  else if (q) verdict = `<p><b>For you:</b> with ${esc(q)}, you’re eligible for ${esc(d.name)} at most universities.</p>`;
+  html(box, `<p>Here’s who can join ${uniName ? `${esc(degLabel(k))} at <b>${esc(uniName)}</b>` : `an <b>${esc(d.name)}</b>`}:</p><ul class="b">${d.elig.map(e => `<li>${esc(e)}</li>`).join('')}</ul>${verdict}
+    ${alsoHtml([d.level === 'PG' && q && /12th/.test(q) ? `Best ${DEG[d.ug].short} after 12th` : `${degLabel(k)} under ₹1.5 lakh`, `Is an online ${d.short} valid?`, 'Book a free 1:1 session'])}`);
+  wireAlso(box); crm('intent_viewed', { intent: 'eligibility', program: k });
+}
+async function fallback(text) {
+  const box = await think(ST.quick);
+  const k = S.deg;
+  html(box, `<p>Good question. The short answer: it depends on the university, and policies change each session. Here’s what holds for most online degrees on FindMyCollege:</p><ul class="b">
+      <li>Classes are live on weekends or evenings, and every class is recorded.</li><li>Exams are online, and you take them from home with remote proctoring.</li><li>Fees can be paid by semester, or spread monthly from about ₹3,000 a month.</li></ul>
+    <p>For the exact answer in your case, a free 1:1 session with an FMC counsellor is the quickest way.</p>${alsoHtml(['Book a free 1:1 session', k ? `Best ${DEG[k].short} universities` : 'Help me pick a degree', 'Cost calculator'])}`);
+  wireAlso(box); crm('unanswered_question', { question: text });
+}
+
+/* Help me pick a degree: qualification, then interest, then budget */
+async function pickDegree() {
+  const box = await think(['Understanding your question', 'Checking what fits you', 'Getting the options ready']);
+  html(box, `<p>I can help you find the right path. Knowing more about you helps me suggest options that fit. What is your highest qualification so far?</p>`);
+  const step2 = async q => {
+    const pg = /UG|PG/.test(q);
+    const b2 = await think(['Noting your qualification']);
+    html(b2, `<p>${pg ? 'Great, you can do a master’s.' : 'Good, you can start a bachelor’s.'} Which area interests you most?</p>`);
+    pick(b2, [['Business and management', '', 'biz'], ['Computers and IT', '', 'it'], ['Commerce and finance', '', 'com'], ['Arts and humanities', '', 'arts']], async (area, label) => {
+      reply(label);
+      const k = { biz: pg ? 'MBA' : 'BBA', it: pg ? 'MCA' : 'BCA', com: pg ? 'MCOM' : 'BCOM', arts: pg ? 'MA' : 'BA' }[area];
+      const b3 = await think(['Noting your interest']);
+      html(b3, `<p>That points to an <b>${esc(DEG[k].name)}</b>. What’s your budget for the whole degree?</p>`);
+      pick(b3, [['Under ₹1 lakh', '', 100000], ['₹1 – 2 lakh', '', 200000], ['No fixed budget', '', 0]], (b, label2) => { reply(label2); search({ k, max: +b || null, best: !+b }); }, { two: true });
+    }, { two: true });
+  };
+  pick(box, QUALS.slice(0, 3).concat(['Not mentioned here']).map(q => [q, '', q]), q => { reply(q); if (S.lead) S.lead.qualification = S.lead.qualification || q; step2(q); }, { two: true });
+  const sk = el('<button class="skip">Skip this question</button>'); box.appendChild(sk);
+  sk.onclick = () => { sk.remove(); box.querySelector('.pickwrap')?.remove(); reply('Skip'); step2('UG Complete'); };
+  crm('intent_viewed', { intent: 'pick_degree' });
+}
+
+/* Cost calculator: college, programme, months, then online vs campus */
+async function costFlow(name, k, fromCard) {
+  if (!k && name) k = Object.values(DEG).find(d => d.unis.some(u => u.name === name))?.key;
+  if (!k) return needDeg(kk => costFlow(name, kk, fromCard), 'Which degree is it for?');
+  S.deg = k;
+  if (!name || !uniFor(k, name)) {
+    const box = await think(ST.flow);
+    html(box, `<h3>Pick the college</h3>`);
+    return pick(box, DEG[k].unis.map(u => [u.name, `${u.city} · ${u.fee}`, u.name]), (n, label) => { reply(label); costFlow(n, k, true); }, { search: true });
+  }
+  const u = uniFor(k, name), box = await think(['Finding the college', 'Loading its programmes', 'Getting the fees']);
+  html(box, `<h3>${esc(name)}: Pick a programme</h3>`);
+  pick(box, SPECS[k].map(s => [`${DEG[k].short} (Online) in ${s}`, inr(u.min), s]), async (s, label) => {
+    reply(label);
+    const b2 = await think(['Reading the fee plan', 'Checking the duration']);
+    const months = DEG[k].years * 12;
+    html(b2, `<h3>How many months should the fee be spread over?</h3><div class="ghost-row"><button class="gbtn pri" data-m="${months}">Use the programme duration (${months} months)</button></div><div class="mrow"><input type="number" min="1" max="60" placeholder="Or enter months" aria-label="Months"><button class="gbtn" data-a="calc">Calculate</button></div>`);
+    const go = m => { b2.querySelector('.ghost-row').outerHTML = `<div class="picked">${I.check}${m} months</div>`; b2.querySelector('.mrow').remove(); hydrate(b2); reply(`${m} months`); costCard(u, k, s, m); };
+    b2.querySelector('[data-m]').onclick = () => go(months);
+    b2.querySelector('[data-a=calc]').onclick = () => { const v = +b2.querySelector('.mrow input').value; if (v >= 1 && v <= 60) go(Math.round(v)); else toast('Enter between 1 and 60 months.'); };
+  });
+}
+async function costCard(u, k, spec, months) {
+  const d = DEG[k], yrs = d.years, online = u.min, onlineYr = online / yrs;
+  const campusTui = Math.round(onlineYr * 5.58 / 1000) * 1000, hostel = 98600, campusYr = campusTui + hostel, campus = campusYr * yrs;
+  const save = campus - online, pctSave = Math.round(save / campus * 100);
+  const box = await think(['Getting the online fee', 'Finding the closest campus programme', 'Working out the monthly cost']);
+  html(box, `<div class="panel"><h4>${esc(d.short)} (Online) in ${esc(spec)}: ${esc(u.name)}</h4>
+    <p><b>Online:</b> ${inr(online)} for ${yrs} years, about <b>${inr(online / months)} a month</b> over ${months} months.</p>
+    <p><b>Closest campus programme:</b> ${esc(d.short)}, ${esc(u.name)} (${yrs} years).</p>
+    <div class="seg">Compare over <button data-y="1" aria-pressed="false">1 year</button><button data-y="${yrs}" aria-pressed="true">Full duration (${yrs} years)</button></div>
+    <div class="leg"><span><i style="background:var(--brand)"></i>Tuition</span><span><i style="background:var(--accent)"></i>Hostel</span></div>
+    <div class="bars"></div>
+    <table class="t"><thead><tr><th>Per year</th><th>Online</th><th>Campus</th></tr></thead><tbody>
+      <tr><td>Tuition</td><td>${inr(onlineYr)}</td><td>${inr(campusTui)}</td></tr><tr><td>Hostel</td><td>Not applicable</td><td>${inr(hostel)}</td></tr>
+      <tr class="tot"><td>Total per year</td><td>${inr(onlineYr)}</td><td>${inr(campusYr)}</td></tr>
+      <tr><td>Per month (spread over ${months} months)</td><td>${inr(online / months)}</td><td>${inr(campus / months)}</td></tr>
+      <tr class="tot"><td>Over ${yrs} years</td><td>${inr(online)}</td><td>${inr(campus)}</td></tr></tbody></table>
+    <p class="save">You’d save about ${inr(save)} over ${yrs} years, around ${pctSave}% less than the campus programme.</p>
+    <p class="tiny">No extra charge is added on top of the university’s fee when you pay monthly. Campus figures are typical fees for a matching campus programme and don’t include food or travel.</p>
+    <div class="info">The fee is the programme’s published total. The monthly amount is that total spread evenly over the months, not an EMI, so exact plans depend on the university.</div>
+    <p class="tiny">Fees as listed by the university on findmycollege.com</p></div>
+    <div class="ghost-row"><button class="gbtn" data-a="again">Calculate another</button><button class="gbtn" data-a="cmp">Compare colleges</button></div>`);
+  const drawBars = y => {
+    const on = onlineYr * y, cT = campusTui * y, cH = hostel * y, max = cT + cH;
+    box.querySelector('.bars').innerHTML = `<div><div class="bar-l"><span>Online · Over ${y} year${y > 1 ? 's' : ''}</span><b>${inr(on)}</b></div><div class="bar"><i style="width:${on / max * 100}%;background:var(--brand)"></i></div></div>
+      <div style="margin-top:10px"><div class="bar-l"><span>Campus · Over ${y} year${y > 1 ? 's' : ''}</span><b>${inr(max)}</b></div><div class="bar"><i style="width:${cT / max * 100}%;background:var(--brand)"></i><i style="flex:1;background:var(--accent)"></i></div></div>`;
+  };
+  drawBars(yrs);
+  box.querySelectorAll('.seg button').forEach(b => b.onclick = () => { box.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawBars(+b.dataset.y); });
+  box.querySelector('[data-a=again]').onclick = () => { reply('Calculate another'); costFlow(null, k); };
+  box.querySelector('[data-a=cmp]').onclick = () => { reply('Compare colleges'); compareFlow(k, [u.name], true); };
+  crm('cost_calculated', { program: k, university: u.name, months, intent: 'cost' });
+}
+
+/* Compare two colleges */
+async function compareFlow(k, preset = [], fromCard) {
+  const both = preset.length >= 2 ? preset.slice(0, 2) : null;
+  if (both) {
+    k = k && uniFor(k, both[0]) && uniFor(k, both[1]) ? k : Object.values(DEG).find(d => uniFor(d.key, both[0]) && uniFor(d.key, both[1]))?.key;
+    if (k) return compareCard(k, both[0], both[1]);
+  }
+  if (!fromCard && !preset.length) {
+    const box = await think(ST.flow);
+    html(box, '<h3>How would you like to compare?</h3>');
+    return pick(box, [['Pick colleges yourself', '', 'self'], ['Suggest two for my budget', '', 'budget']], async (how, label) => {
+      reply(label);
+      if (how === 'budget') {
+        const go = kk => { const two = [...DEG[kk].unis].sort((a, b) => a.min - b.min).slice(0, 4).filter(u => u.appr.some(a => /NAAC/.test(a))).slice(0, 2); compareCard(kk, two[0].name, two[1].name); };
+        return k ? go(k) : needDeg(go, 'Which degree do you want to compare?');
+      }
+      compareFlow(k, [], true);
+    });
+  }
+  if (!k) return needDeg(kk => compareFlow(kk, preset, true), 'Which degree do you want to compare?');
+  const firstName = preset[0] && uniFor(k, preset[0]) ? preset[0] : null;
+  const askCollege = async (label, exclude, then) => {
+    const box = await think(['Loading colleges']);
+    html(box, `<h3>${label}</h3>`);
+    pick(box, DEG[k].unis.filter(u => u.name !== exclude).sort((a, b) => a.name.localeCompare(b.name)).map(u => [u.name, u.city, u.name]), (n, l) => { reply(l); then(n); }, { search: true });
+  };
+  if (firstName) return askCollege('Pick the second college', firstName, n => compareCard(k, firstName, n));
+  askCollege('Pick the first college', null, a => askCollege('Pick the second college', a, b => compareCard(k, a, b)));
+}
+async function compareCard(k, an, bn) {
+  const a = uniFor(k, an), b = uniFor(k, bn), ma = meta(an), mb = meta(bn), d = DEG[k], m = d.years * 12;
+  const naac = u => (u.appr.find(x => /NAAC/.test(x)) || 'Not listed').replace('NAAC ', ''), has = (u, x) => u.appr.includes(x) ? 'Listed' : 'Not listed';
+  const cheaper = a.min <= b.min ? a : b, dearer = cheaper === a ? b : a, mc = cheaper === a ? ma : mb, md = cheaper === a ? mb : ma;
+  const box = await think(['Loading both colleges', 'Lining up fees and approvals', 'Working out who should pick which']);
+  html(box, `<div class="panel"><h4>${esc(an)} vs ${esc(bn)}: ${esc(degLabel(k))}</h4>
+    <h5>Fees</h5><table class="t"><thead><tr><th></th><th>${esc(an)}</th><th>${esc(bn)}</th></tr></thead><tbody>
+      <tr><td>Total fee</td><td>${a.fee}</td><td>${b.fee}</td></tr><tr><td>Per month (${m} months)</td><td>${inr(a.min / m)}</td><td>${inr(b.min / m)}</td></tr></tbody></table>
+    <p class="tiny">${esc(cheaper.name)} starts ${inr(dearer.min - cheaper.min)} lower. Fees vary by specialisation, so the gap is indicative.</p>
+    <h5>Approvals and rankings</h5><table class="t"><thead><tr><th></th><th>${esc(an)}</th><th>${esc(bn)}</th></tr></thead><tbody>
+      <tr><td>NAAC grade</td><td>${naac(a)}</td><td>${naac(b)}</td></tr><tr><td>UGC / UGC-DEB</td><td>Entitled</td><td>Entitled</td></tr>
+      <tr><td>AICTE</td><td>${has(a, 'AICTE')}</td><td>${has(b, 'AICTE')}</td></tr><tr><td>FMC rank (${esc(d.short)})</td><td>#${a.rank}</td><td>#${b.rank}</td></tr></tbody></table>
+    <h5>Specialisations and scholarships</h5><table class="t"><thead><tr><th></th><th>${esc(an)}</th><th>${esc(bn)}</th></tr></thead><tbody>
+      <tr><td>Specialisations</td><td>${ma.specs}</td><td>${mb.specs}</td></tr><tr><td>Scholarships listed</td><td>${ma.schol}</td><td>${mb.schol}</td></tr><tr><td>Duration</td><td>${m} months</td><td>${m} months</td></tr></tbody></table>
+    <h5>Who should pick which</h5><div class="who">
+      <div><b>${esc(dearer.name)}</b><ul>${[md.specs > mc.specs ? `you want more specialisations to choose from (${md.specs})` : null, md.schol > mc.schol ? `you want more scholarship options (${md.schol})` : null, dearer.rank < cheaper.rank ? `you want the higher FMC rank (#${dearer.rank})` : null, md.since < mc.since ? `you want the longer-established online university (since ${md.since})` : null].filter(Boolean).slice(0, 3).map(x => `<li>${x}</li>`).join('') || '<li>you prefer its brand and network</li>'}</ul></div>
+      <div><b>${esc(cheaper.name)}</b><ul><li>you want the lower starting fee (${cheaper.fee})</li><li>you want the lower monthly cost (${inr(cheaper.min / m)}/mo, spread evenly, not an EMI)</li>${mc.specs > md.specs ? `<li>you want more specialisations (${mc.specs})</li>` : ''}</ul></div></div></div>
+    <div class="ghost-row"><button class="gbtn" data-a="other">Compare other colleges</button><button class="gbtn pri" data-a="short">Shortlist both</button></div>`);
+  box.querySelector('[data-a=other]').onclick = () => { reply('Compare other colleges'); compareFlow(k, [], true); };
+  box.querySelector('[data-a=short]').onclick = () => { reply('Shortlist both'); shortlist([an, bn], k); };
+  crm('colleges_compared', { program: k, universities: [an, bn], intent: 'compare' });
+}
+
+/* ---------------- Shortlist and counsellor: these need an account ---------------- */
+async function shortlist(names, k) {
+  names = [].concat(names);
+  if (!S.lead) return signup(() => shortlist(names, k), 'shortlist');
+  const added = [];
+  names.forEach(n => { const u = uniFor(k, n); if (u && !S.short.some(x => x.name === n && x.k === k)) { S.short.push({ name: n, k, fee: u.fee }); added.push(n); } else if (u && names.length === 1) { S.short = S.short.filter(x => !(x.name === n && x.k === k)); } });
+  $$(`.uc`).forEach(c => { const on = S.short.some(x => x.name === c.dataset.n && x.k === c.dataset.k); c.querySelector('.sl').classList.toggle('on', on); c.querySelector('.sl').textContent = on ? 'Shortlisted' : 'Shortlist'; c.querySelector('.heart').classList.toggle('on', on); c.querySelector('.heart').setAttribute('aria-pressed', on); });
+  drawMe();
+  if (added.length) {
+    toast(`${added.join(' and ')} added to your shortlist`);
+    crm('shortlist_shared', { lead_id: S.lead.id, program: k, universities: added });
+  } else toast('Removed from your shortlist');
+}
+async function showShortlist() {
+  const box = await think(['Opening your shortlist']);
+  if (!S.short.length) { html(box, '<p>Your shortlist is empty. Tap <b>Shortlist</b> on any college card to save it here.</p>' + alsoHtml(['MBA under ₹1.5 lakh', 'Best BCA after 12th'])); return wireAlso(box); }
+  html(box, `<p>Here’s your shortlist${S.lead ? ', ' + esc(first()) : ''}. A counsellor can help you apply, with your FMC scholarship applied.</p><div class="cards">${S.short.map(x => cardHtml(uniFor(x.k, x.name), x.k)).join('')}</div>${alsoHtml(['Book a free 1:1 session'])}`);
+  wireCards(box); wireAlso(box);
+}
+async function counsellor() {
+  if (!S.lead) return signup(counsellor, 'counsellor');
+  const box = await think(['Finding a counsellor for you']);
+  if (S.callback) { html(box, `<p>Your session is already booked. A counsellor will call you on <b>${maskPhone(S.lead.phone)}</b> shortly.</p>`); return; }
+  S.callback = true;
+  crm('callback_requested', { lead_id: S.lead.id, promised_within_minutes: +CFG.callbackMins || 5, program: S.lead.degree || S.deg, state: S.lead.state, highest_qualification: S.lead.qualification, shortlist: S.short.map(x => x.name) });
+  html(box, `<p>Booked, ${esc(first())}! An FMC counsellor will call you on <b>${maskPhone(S.lead.phone)}</b> within <b>${+CFG.callbackMins || 5} minutes</b>.</p><ul class="b"><li>The session is free, with no agent fees.</li><li>They’ll go through ${S.short.length ? `your shortlist (${S.short.map(x => esc(x.name)).join(', ')})` : 'colleges that fit your budget'} and apply your FMC scholarship.</li></ul>`);
+}
+$('#signIn').onclick = () => { closeSide(); if (!chat() || chat().el.querySelector('.hero')) { chat() || newChat(); chat().el.querySelector('.hero')?.remove(); } signup(null, 'sign_in'); };
+
+/* ---------------- Sign-up in the chat, one field at a time: the site's sign-up form ---------------- */
+const SU_STEPS = ['phone', 'otp', 'name', 'email', 'state', 'degree', 'qual'];
+async function signup(then, why) {
+  S.su = { step: null, then, why, draft: {} }; document.body.classList.add('locked');
+  crm('details_requested', { reason: why, questions_asked: S.used });
+  const box = await think(why === 'limit' ? ['Checking your free queries'] : ['Getting sign-up ready']);
+  const lead = { limit: `You’ve used your ${CFG.free} free queries. Sign up free to keep going, and I’ll answer your question right after.`, first: 'Before I answer, let’s create your free account. It takes under a minute.', shortlist: 'Sign up free to save colleges to your shortlist. It takes under a minute.', counsellor: 'Sure! Let’s create your free account so a counsellor can call you.', sign_in: 'Welcome! Let’s get you signed in. New here? This creates your free account.' }[why];
+  html(box, `<div class="su"><p style="margin:0"><b>${esc(lead)}</b></p><div class="perks"><span>${I.shield}FMC verified universities</span><span>${I.call}Free 1:1 expert counselling</span><span>${I.gift}Scholarship up to ₹50,000</span></div><div class="prog">${SU_STEPS.map(() => '<i></i>').join('')}</div><div class="slot"></div></div>`);
+  S.su.box = box.querySelector('.su');
+  suStep('phone');
+}
+function suProg() { const n = SU_STEPS.indexOf(S.su.step); S.su.box.querySelectorAll('.prog i').forEach((b, i) => b.classList.toggle('on', i <= n)); }
+function suField(label, { ph = '', mode = 'text', ac = 'off', cc, note, quick, list } = {}) {
+  const slot = S.su.box.querySelector('.slot');
+  slot.innerHTML = `<div class="fld pop"><label for="suIn">${label}</label>${S.su.step === 'otp'
+    ? `<div class="otp"><i></i><i></i><i></i><i></i><input id="suIn" inputmode="numeric" autocomplete="one-time-code" maxlength="4" aria-label="4-digit code"></div>`
+    : `<form class="box" novalidate>${cc ? `<span class="cc">${cc}</span>` : ''}<input id="suIn" placeholder="${ph}" inputmode="${mode}" autocomplete="${ac}"${list ? ` list="${list}"` : ''}><button class="go" aria-label="Next">${I.arrow}</button></form>`}
+    <p class="err" role="alert"></p>${note ? `<p class="note">${note}</p>` : ''}${quick ? `<div class="quick">${quick.map(q => `<button type="button">${esc(q)}</button>`).join('')}</div>` : ''}</div>`;
+  hydrate(slot); suProg(); toEnd();
+  const inp = $('#suIn'); setTimeout(() => inp.focus({ preventScroll: true }), 50);
+  const f = slot.querySelector('form');
+  if (f) f.onsubmit = e => { e.preventDefault(); suAnswer(inp.value.trim()); };
+  slot.querySelectorAll('.quick button').forEach(b => b.onclick = () => suAnswer(b.textContent));
+  if (S.su.step === 'otp') {
+    const boxes = slot.querySelectorAll('.otp i'), draw = () => { const v = inp.value; boxes.forEach((b, i) => { b.textContent = v[i] || ''; b.classList.toggle('on', i === Math.min(v.length, 3)); }); };
+    inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 4); slot.querySelector('.fld').classList.remove('bad'); slot.querySelector('.err').textContent = ''; draw(); if (inp.value.length === 4) setTimeout(() => suAnswer(inp.value), 200); };
+    draw(); slot.querySelector('.otp').onclick = () => inp.focus();
+    slot.querySelector('.fld').insertAdjacentHTML('beforeend', `<div class="quick"><button type="button" data-x="resend">Resend code</button><button type="button" data-x="change">Change number</button></div>`);
+    slot.querySelector('[data-x=resend]').onclick = () => { crm('otp_resent', {}); toast('A new code is on its way.'); };
+    slot.querySelector('[data-x=change]').onclick = () => suStep('phone');
+  } else if (f) inp.oninput = () => { slot.querySelector('.fld').classList.remove('bad'); slot.querySelector('.err').textContent = ''; };
+}
+function suChoice(label, rows) {
+  const slot = S.su.box.querySelector('.slot');
+  slot.innerHTML = `<div class="fld pop"><label>${label}</label><div class="opts two">${rows.map(([t, sub, v]) => `<button class="opt" type="button" data-v="${esc(v)}"><i class="r"></i><span>${esc(t)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`).join('')}</div></div>`;
+  suProg(); toEnd();
+  slot.querySelectorAll('.opt').forEach(b => b.onclick = () => suAnswer(b.dataset.v, b.querySelector('span').textContent));
+}
+function suErr(t) { const f = S.su.box.querySelector('.fld'); f.classList.add('bad'); f.querySelector('.err').textContent = t; const o = f.querySelector('.otp'); if (o) { o.classList.remove('shake'); void o.offsetWidth; o.classList.add('shake'); } }
+function suStep(step) {
+  S.su.step = step;
+  const d = S.su.draft;
+  if (step === 'phone') suField('Phone number', { ph: '10-digit number', mode: 'tel', ac: 'tel-national', cc: '+91', note: 'By continuing, you agree to our privacy policy and to hear from FindMyCollege by call, SMS, WhatsApp or email.' });
+  if (step === 'otp') suField(`Enter the 4-digit code sent to +91 ${d.phone}`);
+  if (step === 'name') suField('Full name', { ph: 'e.g. Aarav Sharma', ac: 'name' });
+  if (step === 'email') suField('Email ID', { ph: 'name@example.com', mode: 'email', ac: 'email' });
+  if (step === 'state') suField('Your state', { ph: 'Start typing your state', ac: 'address-level1', list: 'stateList', quick: TOP_STATES });
+  if (step === 'degree') suChoice('Degree of interest', FORM_DEGS.map(k => [degLabel(k), `${DEG[k].count} colleges`, k]));
+  if (step === 'qual') suChoice('Highest qualification', QUALS.map(q => [q, '', q]));
+}
+function suAnswer(v, label) {
+  const su = S.su, d = su.draft, step = su.step;
+  if (step === 'phone') {
+    const p = v.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
+    if (!/^[6-9]\d{9}$/.test(p) || /[a-z]/i.test(v)) return suErr('Check the number: it should be 10 digits and start with 6, 7, 8 or 9.');
+    d.phone = p; crm('otp_sent', { phone: maskPhone(p) }); return suStep('otp');
+  }
+  if (step === 'otp') {
+    if (!/^\d{4}$/.test(v)) return suErr('The code has 4 digits.');
+    if (v === '1111') { $('#suIn').value = ''; $('#suIn').dispatchEvent(new Event('input')); crm('otp_failed'); return suErr('That code isn’t right. Check the SMS and try again.'); }
+    d.id = 'L-' + Math.floor(100000 + Math.random() * 900000); crm('lead_created', { lead_id: d.id, phone: maskPhone(d.phone), verified: true });
+    return suStep('name');
+  }
+  if (step === 'name') { const n = v.replace(/\s+/g, ' '); if (!/^[\p{L}\p{M}][\p{L}\p{M} .'’-]{1,49}$/u.test(n)) return suErr('Please use letters only, for example Aarav Sharma.'); d.name = n; crm('lead_updated', { lead_id: d.id, name: n }); return suStep('email'); }
+  if (step === 'email') { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return suErr('That email looks incomplete. It should look like name@example.com.'); d.email = v; crm('lead_updated', { lead_id: d.id, email: v }); return suStep('state'); }
+  if (step === 'state') { const s = matchState(v); if (!s) return suErr('Type your state’s name, for example Maharashtra.'); d.state = s; crm('lead_updated', { lead_id: d.id, state: s }); return suStep('degree'); }
+  if (step === 'degree') { d.degree = v; crm('lead_updated', { lead_id: d.id, degree_of_interest: v }); return suStep('qual'); }
+  if (step === 'qual') { d.qualification = v; crm('lead_updated', { lead_id: d.id, highest_qualification: v }); return suDone(); }
+}
+async function suDone() {
+  const su = S.su, d = su.draft;
+  S.lead = { id: d.id, name: d.name, phone: d.phone, email: d.email, state: d.state, degree: d.degree, qualification: d.qualification };
+  if (!S.deg) S.deg = d.degree;
+  su.box.innerHTML = `<p style="margin:0"><b>You’re signed up, ${esc(first())}!</b></p><ul class="b" style="margin:0"><li>Unlimited queries unlocked</li><li>Your FMC scholarship of up to ₹50,000 is linked to ${maskPhone(d.phone)}</li><li>Your shortlist is saved to your account</li></ul>`;
+  S.su = null; document.body.classList.remove('locked'); drawMe(); toEnd();
+  crm('signup_completed', { lead_id: d.id, reason: su.why });
+  if (su.then) { await wait(500); su.then(); }
+  else { await wait(300); const b = await think(['Getting your suggestions']); html(b, `<p>What would you like to do next?</p>${alsoHtml([`${degLabel(S.lead.degree)} under ₹1.5 lakh`, `Best ${DEG[S.lead.degree].short} universities`, 'Book a free 1:1 session'])}`); wireAlso(b); }
+}
 
 /* ---------------- Wiring ---------------- */
-$('#launcher').onclick = () => openChat('launcher_click');
-const IDLE_POSES = ['wave', 'thumbs', 'phone', 'point', 'think', 'mail', 'cheer'];
-let idleTimer, idleN = 0;
-function idlePoses() {
-  const f = $('#launcher .face'); clearInterval(idleTimer); idleN = 0;
-  if (!CFG.poses) { f.innerHTML = I.avatarLauncher; return; }
-  preloadPoses();
-  f.innerHTML = `<img class="lp on" src="${poseSrc(IDLE_POSES[0])}" alt="" draggable="false"><img class="lp" alt="" draggable="false">`;
-  idleTimer = setInterval(async () => {
-    if (document.hidden || $('#launcher').hidden) return;
-    idleN = (idleN + 1) % IDLE_POSES.length;
-    const imgs = [...f.querySelectorAll('img')], next = imgs.find(i => !i.classList.contains('on')), cur = imgs.find(i => i !== next);
-    next.src = poseSrc(IDLE_POSES[idleN]);
-    try { await next.decode(); } catch { return; }
-    next.classList.add('on'); cur.classList.remove('on');
-  }, 2600);
-}
-idlePoses();
-/* Text box beside the avatar: appears shortly after load, stays until opened or dismissed */
-let helloTimer;
-function hideHello() { clearTimeout(helloTimer); $('#hello').hidden = true; }
-function fillHello() { $('#helloTitle').textContent = CFG.helloTitle.replace(/\{programme\}/g, P().name); $('#helloText').textContent = CFG.helloText; }
-function scheduleHello() {
-  hideHello();
-  fillHello();
-  helloTimer = setTimeout(() => { $('#hello').hidden = false; crm('greeting_shown'); ping('greeting'); }, 1500);
-}
-$('#helloOpen').onclick = () => openChat('greeting_click');
-$('#helloX').onclick = () => { hideHello(); crm('greeting_dismissed'); };
-$('#closeBtn').onclick = () => { $('#panel').hidden = true; $('#launcher').hidden = false; $('#menu').hidden = true; };
-$('#scrim').onclick = () => $('#closeBtn').click();
-$('#soundBtn').onclick = () => { const m = !muted(); try { localStorage.setItem('fmc-sound-muted', m ? '1' : '0'); } catch {} drawSoundBtn(); crm('sound_' + (m ? 'muted' : 'unmuted')); if (!m) { lastPing = 0; unlockAudio(); ping('unmuted'); } };
-drawSoundBtn();
-$('#sizeBtn').onclick = e => { const big = $('#panel').classList.toggle('big'); e.currentTarget.setAttribute('aria-pressed', big); e.currentTarget.setAttribute('aria-label', big ? 'Shrink' : 'Expand'); };
-$('#menuBtn').onclick = () => $('#menu').hidden = !$('#menu').hidden;
-$('#menu').onclick = e => {
-  const a = e.target.closest('button'); if (!a) return; $('#menu').hidden = true;
-  if (a.dataset.act === 'restart') { dockForm(); stream.innerHTML = ''; const { lead, program, picked } = S; S = freshState(); Object.assign(S, { lead, program, picked }); setAsk(null); clearTimeout(poseTimer); lastPose = null; $('.p-head .av').innerHTML = I.avatarFace; openChat('restart'); }
-  if (a.dataset.act === 'program') { me('Change degree'); changeProgram(); }
-  if (a.dataset.act === 'counsellor') { me('Book a 1:1 session'); topicCounsellor(); }
-  if (a.dataset.act === 'whatsapp') { me('Continue on WhatsApp'); goWhatsApp(); }
-};
+document.body.insertAdjacentHTML('beforeend', `<datalist id="stateList">${STATES.map(s => `<option value="${s}"></option>`).join('')}</datalist>`);
 $('#crmBtn').onclick = () => $('#crm').hidden = !$('#crm').hidden;
 $('#crmX').onclick = () => $('#crm').hidden = true;
-function showStatus() { $('#status').innerHTML = `<i></i>${S.program ? esc(P().name) : 'Online degrees'}`; }
-
-function applyPage() {
-  const k = $('#pageSel').value, pg = PAGES[k], site = $('#site');
-  if (site.dataset.pg !== k) { site.dataset.pg = k; site.innerHTML = pg.shots.map((n, i) => `<img src="site/${n}.jpg" alt=""${i ? ' loading="lazy"' : ''} draggable="false">`).join(''); site.scrollTop = 0; }
-  showStatus();
-  document.title = 'FindMyCollege ' + pg.name + ': admissions assistant prototype';
-}
-$('#stateList').innerHTML = STATES.map(s => `<option value="${s}"></option>`).join('');
 function reset() {
-  dockForm(); stream.innerHTML = ''; crmBox().innerHTML = '<div style="color:#888">No events yet. Open the chat to start.</div>';
-  applyConfig(RAW_CFG); if ($('#flowSel').value) CFG.flow = $('#flowSel').value;
-  S = freshState(); setAsk(null); $('#panel').classList.remove('big'); SID = Math.random().toString(36).slice(2, 10);
-  clearTimeout(poseTimer); lastPose = null; delete $('#panel').dataset.pose; $('.p-head .av').innerHTML = I.avatarFace;
-  if ($('#knownT').checked) { if (!S.program) S.program = 'MBA'; S.lead = { id: 'L-482913', name: 'Riya Sharma', phone: '9876502168', email: 'riya@example.com', state: 'Maharashtra', qualification: P().level === 'PG' ? 'Graduate' : 'Class 12th', university: null }; }
-  $('#panel').hidden = true; $('#launcher').hidden = false; showStatus();
-  applyPage(); window.scrollTo(0, 0); scheduleHello();
-  $('#engine').textContent = '· Typed questions: built-in answers';
+  S = fresh(); SID = Math.random().toString(36).slice(2, 10); applyConfig(readCfg());
+  $('#crmEv').innerHTML = '<div style="color:#888">No events yet.</div>'; document.body.classList.remove('locked');
+  newChat(); drawMe();
 }
-/* ---------------- Desktop / mobile view ---------------- */
-const isMobileView = () => document.body.classList.contains('mobile');
-function syncPhone() {
-  const w = $('#phoneFrame').contentWindow, d = w.document;
-  if (!w.reset) return;
-  d.getElementById('pageSel').value = $('#pageSel').value; d.getElementById('knownT').checked = $('#knownT').checked; d.getElementById('flowSel').value = $('#flowSel').value; w.reset();
-}
-function fitPhone() { $('#phone').style.zoom = Math.min(1, ($('#stage').clientHeight - 28) / 868); }
-function setView(mobile) {
-  document.body.classList.toggle('mobile', mobile);
-  $('#vMob').setAttribute('aria-pressed', mobile); $('#vDesk').setAttribute('aria-pressed', !mobile);
-  if (!mobile) return reset();
-  fitPhone();
-  if ($('#phoneFrame').getAttribute('src')) syncPhone();
-  else { $('#phoneFrame').onload = syncPhone; $('#phoneFrame').src = location.pathname; }
-}
-const refresh = () => isMobileView() ? syncPhone() : reset();
-$('#vDesk').onclick = () => setView(false); $('#vMob').onclick = () => setView(true);
-window.addEventListener('resize', () => { if (isMobileView()) window.innerWidth <= 860 ? setView(false) : fitPhone(); });
-$('#resetBtn').onclick = refresh;
-$('#pageSel').onchange = refresh;
-$('#knownT').onchange = refresh;
-$('#flowSel').onchange = refresh;
-if (INNER) document.body.classList.add('inner');
-applyConfig(CFG);
+$('#resetBtn').onclick = reset;
+$('#flowSel').onchange = reset;
 if (PREVIEW) document.body.classList.add('preview');
 reset();
-if (PREVIEW) setTimeout(() => openChat('preview'), 900);
-// Open straight in mobile view with ?view=mobile
-if (!INNER && window.innerWidth > 860 && new URLSearchParams(location.search).get('view') === 'mobile') setView(true);
+// Arriving from the home page's Ask box: /ask?q=...
+const q0 = new URLSearchParams(location.search).get('q');
+if (q0) ask(q0.slice(0, 200));
 </script>
 </body>
 </html>

@@ -2,7 +2,8 @@
 
 A chat assistant prototype for findmycollege.com, built on the same flow as the D Y Patil assistant.
 
-- Chat: `index.html` (`?view=mobile` opens the phone view)
+- Full-page chat, like Ask FMC: `index.html`
+- Chat widget on the site: `widget.html` (`?view=mobile` opens the phone view)
 - Admin: `admin.html` (dashboard, knowledge base, guiding principles, appearance and flow)
 
 The page behind the chat is a set of screenshots of findmycollege.com, which can't be framed.

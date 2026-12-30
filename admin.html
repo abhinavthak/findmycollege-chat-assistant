@@ -434,7 +434,7 @@
             <div class="seg" id="pvMode"><button data-v="desk" aria-pressed="true">Desktop</button><button data-v="mob">Mobile</button></div>
             <button class="btn ghost" id="pvReload" title="Start the preview again" aria-label="Start the preview again"><span data-i="refresh"></span></button>
           </div>
-          <div class="preview-wrap" id="pvWrap"><iframe id="pv" title="Chat preview" src="index.html?preview=1"></iframe></div>
+          <div class="preview-wrap" id="pvWrap"><iframe id="pv" title="Chat preview" src="widget.html?preview=1"></iframe></div>
         </div>
       </div>
     </div>
@@ -885,7 +885,7 @@ function cleanCfg(withPages = true) {
 }
 // The preview shows the page being edited; global shows a page with no overrides applied.
 function sendPreview() { const f = $('#pv'); if (f.contentWindow) f.contentWindow.postMessage({ type: 'fmc-config', cfg: scope === 'global' ? cleanCfg(false) : cleanCfg() }, location.origin); }
-function reloadPreview() { $('#pv').src = `index.html?preview=1${scope === 'global' ? '' : '&page=' + scope}&t=${Date.now()}`; }
+function reloadPreview() { $('#pv').src = `widget.html?preview=1${scope === 'global' ? '' : '&page=' + scope}&t=${Date.now()}`; }
 $('#scopes').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === scope) return; scope = b.dataset.s; drawAppearance(); drawScopes(); reloadPreview(); });
 $('#tab-appearance').addEventListener('click', e => {
   const u = e.target.closest('[data-unset]');
